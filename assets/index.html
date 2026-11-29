@@ -1,0 +1,1054 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>流动性前瞻监测体系 · 美联储与全球央行周期仪表盘</title>
+<script src="echarts.min.js"></script>
+<script src="../data/dashboard.js"></script>
+<style>
+:root{
+  --bg:#f6f2e9; --panel:#fffdf6; --ink:#28231a; --ink2:#6f6450; --line:#e4dac2;
+  --accent:#97771f; --up:#96422f; --down:#4a6b52; --amber:#8a6d1f;
+  --chip:#f1ead8; --navbg:#1d1811; --navink:#d9cdae; --card-sh:0 1px 4px rgba(60,48,20,.10);
+}
+body.dark{
+  --bg:#13100b; --panel:#1e1a12; --ink:#ece4d0; --ink2:#a89a7d; --line:#3a3122;
+  --accent:#c9a44a; --up:#d07a63; --down:#8ab08f; --amber:#c9a44a;
+  --chip:#2a2417; --navbg:#0d0b07; --navink:#cfc09a; --card-sh:0 1px 6px rgba(0,0,0,.45);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;transition:background .3s,color .3s}
+nav{position:sticky;top:0;z-index:100;background:var(--navbg);color:var(--navink);display:flex;align-items:center;flex-wrap:wrap;padding:0 18px;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+nav .brand{font-weight:700;font-size:16px;padding:14px 18px 14px 0;letter-spacing:1px;font-family:'Noto Serif SC','Songti SC',serif;color:#e8ddbe}
+nav .brand small{display:block;font-weight:400;font-size:11px;opacity:.65;font-family:"PingFang SC","Microsoft YaHei",sans-serif}
+nav a{color:var(--navink);text-decoration:none;padding:16px 14px;font-size:13.5px;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}
+nav a.active{border-bottom-color:#c9a44a;color:#f0e6c8;font-weight:600}
+nav .spacer{flex:1}
+nav button{margin:6px 4px;padding:7px 14px;border-radius:6px;border:1px solid rgba(201,164,74,.4);background:transparent;color:var(--navink);cursor:pointer;font-size:12.5px}
+nav button:hover{background:rgba(201,164,74,.15)}
+nav button#btnTheme::before{content:"🌙 "}
+body.dark nav button#btnTheme::before{content:"☀️ "}
+main{max-width:1440px;margin:0 auto;padding:22px 18px 60px}
+.page{display:none}.page.active{display:block;animation:fade .35s}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1}}
+h2.pagetitle{font-size:21px;margin-bottom:4px;font-family:'Noto Serif SC','Songti SC',serif;letter-spacing:.5px}
+.pagesub{color:var(--ink2);font-size:13px;margin-bottom:14px}
+.grid{display:grid;gap:16px}
+.g4{grid-template-columns:repeat(4,1fr)} .g2{grid-template-columns:repeat(2,1fr)} .g1{grid-template-columns:1fr}
+@media(max-width:1100px){.g2{grid-template-columns:1fr}.grid.g4{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:640px){.grid.g4{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:var(--card-sh);padding:16px 18px}
+.qcard{border-top:4px solid var(--accent)}
+.qcard h3{font-size:15px;margin-bottom:6px}
+.qcard .state{font-size:16.5px;font-weight:700;color:var(--accent);margin-bottom:8px;line-height:1.4}
+.qcard .detail{font-size:12.8px;color:var(--ink2);line-height:1.75;margin-bottom:8px}
+.qcard .watch{font-size:12.5px;background:var(--chip);border-radius:6px;padding:8px 10px;line-height:1.6}
+.qcard .watch b{color:var(--amber)}
+.qcard .terms{margin-top:8px;display:flex;flex-wrap:wrap;gap:6px}
+.chart{width:100%;height:380px}
+.chart.tall{height:460px}
+/* 可折叠图表阅读指南 */
+details.guide{font-size:12.8px;color:var(--ink2);line-height:1.75;border-top:1px dashed var(--line);margin-top:10px;padding-top:2px}
+details.guide summary{cursor:pointer;padding:8px 0;font-size:12.8px;font-weight:600;color:var(--accent);list-style:none;user-select:none}
+details.guide summary::before{content:"▸ ";display:inline-block;transition:transform .2s}
+details.guide[open] summary::before{transform:rotate(90deg)}
+details.guide summary:hover{color:var(--ink)}
+details.guide .gbody{padding:2px 0 8px}
+details.guide h5{font-size:12.8px;color:var(--ink);margin:8px 0 3px}
+details.guide h5:first-child{margin-top:0}
+details.guide p{margin-bottom:5px}
+details.guide ul{padding-left:18px;margin-bottom:5px}
+details.guide li{margin-bottom:2px}
+details.guide code{background:var(--chip);padding:1px 6px;border-radius:4px;font-size:11.8px;color:var(--amber)}
+/* 术语热词 */
+.term{color:var(--accent);border-bottom:1px dashed var(--accent);cursor:pointer;font-weight:600}
+.term:hover{background:var(--chip)}
+.tchip{display:inline-block;background:var(--chip);border:1px solid var(--line);color:var(--accent);border-radius:12px;padding:2px 10px;font-size:11.8px;cursor:pointer;font-weight:600}
+.tchip:hover{border-color:var(--accent)}
+/* 术语弹窗 */
+#modalMask{position:fixed;inset:0;background:rgba(15,12,6,.55);z-index:900;display:none;backdrop-filter:blur(3px)}
+#modal{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:min(760px,92vw);max-height:84vh;overflow-y:auto;background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--accent);border-radius:12px;z-index:901;display:none;padding:26px 34px;box-shadow:0 12px 48px rgba(0,0,0,.35)}
+#modal h3{font-size:18px;color:var(--accent);margin-bottom:2px;font-family:'Noto Serif SC','Songti SC',serif}
+#modal .msub{font-size:12px;color:var(--ink2);margin-bottom:14px}
+#modal h4{font-size:14px;color:var(--ink);margin:14px 0 5px;border-left:3px solid var(--accent);padding-left:8px}
+#modal p,#modal li{font-size:13.2px;line-height:1.85;color:var(--ink2)}
+#modal ul{padding-left:20px}
+#modal .formula{background:var(--chip);border-radius:8px;padding:10px 14px;font-size:13px;margin:6px 0;color:var(--ink);font-family:ui-monospace,Menlo,monospace;line-height:1.8}
+#modal .cur{background:rgba(201,164,74,.12);border:1px solid var(--line);border-radius:8px;padding:10px 14px;font-size:13px;margin:6px 0;color:var(--ink)}
+#modalClose{position:absolute;top:12px;right:12px;z-index:10;background:var(--chip);border:1px solid var(--line);border-radius:50%;width:32px;height:32px;font-size:15px;color:var(--ink2);cursor:pointer;line-height:1}
+/* 阅读动线 */
+.flow{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:10px}
+@media(max-width:1100px){.flow{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:640px){.flow{grid-template-columns:1fr}}
+.fstep{background:var(--chip);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:12.3px;line-height:1.65;color:var(--ink2);cursor:pointer;transition:border-color .15s}
+.fstep:hover{border-color:var(--accent)}
+.fstep b{display:block;color:var(--ink);font-size:12.8px;margin-bottom:3px}
+.fstep .no{display:inline-block;width:20px;height:20px;border-radius:50%;background:var(--accent);color:#fff;text-align:center;line-height:20px;font-size:11.5px;margin-right:5px}
+.stepttl{font-size:14.5px;font-weight:700;color:var(--ink);margin:22px 0 4px;display:flex;align-items:center;gap:8px}
+.stepttl .no{display:inline-block;min-width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;text-align:center;line-height:22px;font-size:12px}
+.stepsub{font-size:12.3px;color:var(--ink2);margin-bottom:10px}
+table{width:100%;border-collapse:collapse;font-size:12.8px}
+th{background:var(--chip);color:var(--ink);padding:9px 10px;text-align:left;border-bottom:2px solid var(--line);white-space:nowrap}
+td{padding:8px 10px;border-bottom:1px solid var(--line);color:var(--ink2)}
+td.hl{color:var(--ink);font-weight:600}
+.up{color:var(--up)} .down{color:var(--down)}
+.pill{display:inline-block;padding:2px 10px;border-radius:10px;font-size:11.5px;font-weight:600}
+.pill.hike{background:rgba(150,66,47,.14);color:var(--up)}
+.pill.cut{background:rgba(74,107,82,.14);color:var(--down)}
+.pill.hold{background:var(--chip);color:var(--ink2)}
+.kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:6px}
+@media(max-width:1100px){.kpis{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:640px){.kpis{grid-template-columns:repeat(2,1fr)}}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;box-shadow:var(--card-sh);cursor:pointer;transition:border-color .15s}
+.kpi:hover{border-color:var(--accent)}
+.kpi .k{font-size:12px;color:var(--ink2);margin-bottom:5px}
+.kpi .v{font-size:19px;font-weight:700}
+.kpi .s{font-size:11.5px;color:var(--ink2);margin-top:3px}
+.kpi .more{font-size:10.5px;color:var(--accent);margin-top:4px}
+.note{background:var(--chip);border-left:4px solid var(--amber);border-radius:0 8px 8px 0;padding:12px 16px;font-size:12.8px;line-height:1.8;color:var(--ink2);margin-bottom:16px}
+.method h4{margin:18px 0 8px;font-size:15px;color:var(--accent)}
+.method p,.method li{font-size:13.2px;line-height:1.9;color:var(--ink2)}
+.method ul{padding-left:22px}
+.method code{background:var(--chip);padding:1px 6px;border-radius:4px;font-size:12px}
+.srcbar{font-size:12.3px;color:var(--ink2);line-height:1.9}
+.srcbar b{color:var(--ink)}
+/* P5 回测页：读表组件 */
+.btline{display:flex;align-items:center;margin:18px 0 6px}
+.btline .nd{background:var(--chip);border:1px solid var(--line);border-radius:10px;padding:9px 14px;text-align:center;min-width:170px;flex:none}
+.btline .nd b{display:block;font-size:15.5px;color:var(--ink)}
+.btline .nd span{display:block;font-size:11.5px;color:var(--ink2);margin-top:2px}
+.btline .sg{flex:1;position:relative;height:2px;background:var(--accent);margin:0 8px;min-width:60px}
+.btline .sg::after{content:"";position:absolute;right:-1px;top:-4px;border:5px solid transparent;border-left-color:var(--accent)}
+.btline .sg i{position:absolute;top:-22px;left:50%;transform:translateX(-50%);font-style:normal;font-size:12.5px;color:var(--accent);white-space:nowrap;font-weight:700}
+#btTable td.btv{background:rgba(151,119,31,.10);color:var(--ink);font-weight:700;cursor:pointer;text-align:center}
+#btTable td.btv:hover{background:rgba(151,119,31,.22)}
+#btTable td.btmiss{color:#aaa;cursor:pointer;text-align:center}
+#btTable td.btna{color:#ccc;text-align:center}
+#btTable td.sel{outline:2px solid var(--accent);outline-offset:-2px}
+#btTable td.btrow{cursor:pointer}
+#btTable td.btrow:hover{color:var(--accent)}
+#btTable th small{display:block;font-weight:400;font-size:10.5px;color:var(--ink2);margin-top:2px}
+#btDetail{margin-top:14px;border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:10px;padding:16px 20px;background:var(--panel)}
+#btDetail h4{margin:0 0 6px;font-size:15px}
+#btDetail .calc{font-family:ui-monospace,Menlo,monospace;font-size:12.8px;background:var(--chip);border:1px dashed var(--line);border-radius:8px;padding:8px 12px;margin:10px 0;color:var(--ink)}
+#btDetail ul{margin:8px 0 0;padding-left:20px;line-height:1.9;font-size:13.5px}
+.casegrid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:16px}
+@media(max-width:1100px){.casegrid{grid-template-columns:1fr}}
+.casegrid .case h4{margin:0 0 8px;font-size:14.5px;color:var(--accent)}
+.casegrid .case{font-size:13.2px;line-height:1.85}
+.casegrid .case .tl{font-size:12px;color:var(--ink2);background:var(--chip);border-radius:6px;padding:6px 10px;margin:8px 0}
+.casegrid .case b{color:var(--ink)}
+#btNow table{width:100%;border-collapse:collapse;font-size:13px}
+#btNow td,#btNow th{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left}
+#btNow th{color:var(--ink2);font-weight:600;font-size:12px}
+#updStatus{font-size:12px;opacity:.8;padding-right:8px}
+footer{text-align:center;color:var(--ink2);font-size:11.5px;padding:24px 0 8px}
+</style>
+</head>
+<body>
+<nav>
+  <div class="brand">流动性前瞻监测体系<small id="updInfo">数据截至 —</small></div>
+  <a data-p="p0" class="active">总览驾驶舱</a>
+  <a data-p="p1">①市场定价层</a>
+  <a data-p="p2">②反应函数层</a>
+  <a data-p="p3">③全球央行层</a>
+  <a data-p="p4">④流动性数量层</a>
+  <a data-p="p5">⑤历史回测验证</a>
+  <a data-p="p6">⑥方法论·术语表</a>
+  <div class="spacer"></div>
+  <span id="updStatus"></span>
+  <button id="btnRefresh">↻ 刷新数据</button>
+  <button id="btnTheme">深色模式</button>
+</nav>
+<main>
+
+<!-- ════ P0 总览 ════ -->
+<div class="page active" id="p0">
+  <h2 class="pagetitle">总览驾驶舱</h2>
+  <div class="pagesub">本体系回答一个核心问题：<b>美联储的加息/降息周期，市场何时开始定价、联储何时真行动、速度何时放缓、周期何时终结</b>。所有结论由①-④层数据机械生成，可逐层下钻验证。</div>
+
+  <div class="card" style="border-left:4px solid var(--accent)">
+    <h3 style="font-size:15px">🧭 阅读动线（建议首次使用按此顺序，全程约15分钟）</h3>
+    <div class="flow">
+      <div class="fstep" data-go="p0" data-anchor=""><b><span class="no">1</span>六格快扫</b>本页第一行。6个最核心指标定调：<i>现在处于周期什么位置</i>。每格都可点击，看定义、公式与当前演算。</div>
+      <div class="fstep" data-go="p0"><b><span class="no">2</span>四问判定</b>本页第二行。系统对四大问题的<i>当前结论</i>+下一步盯什么。卡底金色标签是可点开的术语讲解。</div>
+      <div class="fstep" data-go="p0"><b><span class="no">3</span>证据区</b>本页第三行。交集图=<i>每个信号历史上的预测能力</i>（结论凭什么可信）；G8矩阵=<i>全球央行背景</i>（联储很难逆全球周期而动）。</div>
+      <div class="fstep" data-go="p1"><b><span class="no">4</span>分层下钻</b>按 ①市场定价→②反应函数→③全球央行→④流动性数量 的顺序验证。这个顺序就是逻辑链：<i>市场最先动→基本面给理由→全球共振确认→资金面定约束</i>。</div>
+      <div class="fstep" data-go="p6"><b><span class="no">5</span>打底与复盘</b>⑥页读方法论与术语总表；⑤页查每个信号在12轮历史周期中的真实战绩。</div>
+    </div>
+  </div>
+
+  <div class="stepttl"><span class="no">1</span>六格快扫 —— 现在处于周期什么位置</div>
+  <div class="stepsub">六个格子 = 周期定位仪表盘：政策利率现状 / 市场定价方向 / 全球周期方向 / 通胀动力 / 政策松紧度 / 流动性水位。<b>点击任意一格可查看该指标的完整讲解（定义、计算公式、当前数字演算、阈值理由、历史回测战绩）。</b></div>
+  <div class="kpis" id="kpis"></div>
+
+  <div class="stepttl"><span class="no">2</span>四大问题的当前判定</div>
+  <div class="stepsub">由下方各层数据机械生成的当前结论。每张卡三段式：<b>当前状态</b>（金色大字）→ <b>数据依据</b>（当前读数+历史回测）→ <b>盯什么</b>（下一步的触发/证伪条件）。卡底金色标签可点开看术语详解。</div>
+  <div class="grid g4" id="qcards"></div>
+
+  <div class="stepttl"><span class="no">3</span>证据区 —— 结论凭什么可信</div>
+  <div class="stepsub">左图回答"每个信号的预测能力到底多强"：横带=该信号在历史周期中领先事件的四分位区间，点=中位数，多信号同时触发时取交集即为最窄预测窗口。右表回答"全球背景是否配合"：联储历史上几乎从不逆全球央行大方向行动。</div>
+  <div class="grid g2">
+    <div class="card">
+      <h3 style="font-size:15px;margin-bottom:8px">预测区间交集图（历史回测领先月数分布）</h3>
+      <div id="ch_win" class="chart tall"></div>
+      <details class="guide"><summary>📖 本图阅读指南（点击展开/收起）</summary><div class="gbody">
+        <h5>这张图在说什么</h5>
+        <p>每一行是一个"信号规则"（如<span class="term" data-k="sprd2">2Y−FFR价差</span>≥+75bp），横带是它在过去12轮加息/降息周期中<b>领先事件实际发生的月数分布</b>（带=四分位区间IQR，即中间50%的历史案例落在这里；金点=中位数）。</p>
+        <h5>背后的逻辑</h5>
+        <p>不同信号有不同的"预测半径"：远端雷达（<span class="term" data-k="net6">全球净计数</span>、核心PCE动量）领先4-30个月但区间宽；近端雷达（2Y−FFR）领先1-4个月且区间窄。<b>没有任何单一信号既早又准，所以用"交集"压缩</b>：当远雷达先触发、近端雷达随后触发时，事件发生窗口就被压缩到两者的重叠区。</p>
+        <h5>如何应用</h5>
+        <ul>
+          <li>看"首次加息/降息"行 → 判断周期启动窗口；</li>
+          <li>看"速度峰值"行 → 判断加/降息速度拐点（反向交易的起点）；</li>
+          <li>看"末次加息/降息"行 → 判断周期终结窗口。</li>
+          <li>带越窄=该信号历史上越稳定；"未触发"多的信号（如Sahm）只在特定类型周期（衰退型）有效，详见⑤页回测矩阵。</li>
+        </ul>
+      </div></details>
+    </div>
+    <div class="card">
+      <h3 style="font-size:15px;margin-bottom:8px">G8央行当前状态矩阵</h3>
+      <table id="cbTable"></table>
+      <details class="guide"><summary>📖 本表阅读指南（点击展开/收起）</summary><div class="gbody">
+        <h5>这张表在说什么</h5>
+        <p>八大央行（美/欧/英/澳/加/日/瑞/挪）的当前政策利率与近3个月、近6个月变动。3M变动超±10bp记为一次"方向性行动"（<span class="term" data-k="cb_g8">为什么是±10bp？</span>），据此标记每家状态：<span class="pill hike">加息中</span><span class="pill cut">降息中</span><span class="pill hold">按兵不动</span>。</p>
+        <h5>背后的逻辑</h5>
+        <p>全球经济周期共振：通胀与需求周期跨国传导，主要央行大方向很少长期背离。<b>当"加息中"家数≥"降息中"且扩散时=全球紧缩周期，联储逆势宽松的概率极低</b>；反之亦然。这就是你听说的"全球央行净计数法"的原始形态——本体系把它做成了<span class="term" data-k="net6">全球净加息计数(6M)</span>并做了12轮周期回测（见③层与⑤页）。</p>
+        <h5>特别注意</h5>
+        <p><span class="term" data-k="leadcb">澳/加/挪为资源型领先央行</span>，历史上往往最先转向；日本央行长期独立行情，2024年起进入自身加息轨道，可作全球利率正常化的旁证。</p>
+      </div></details>
+    </div>
+  </div>
+
+  <div class="stepttl" style="margin-top:26px">数据来源与刷新</div>
+  <div class="card srcbar" id="srcbar"></div>
+</div>
+
+<!-- ════ P1 市场定价层 ════ -->
+<div class="page" id="p1">
+  <h2 class="pagetitle">① 市场定价层 —— 问题1：市场何时开始定价转向</h2>
+  <div class="pagesub">核心逻辑：债券市场把对未来政策路径的定价直接写在收益率上。2年期美债收益率 ≈ 市场预期的"未来2年政策利率平均值"，所以 <span class="term" data-k="sprd2">2Y−FFR价差</span> = 市场正在定价的方向与幅度。这是全体系最领先、也最快验证的信号层。</div>
+  <details class="guide card" style="border-left:4px solid var(--accent)"><summary>🧭 本层阅读指引（点击展开/收起）</summary><div class="gbody">
+    <p><b>建议阅读顺序与逻辑链：</b></p>
+    <ul>
+      <li><b>第1张（2Y−FFR全历史）</b>：本层核心。红/绿底色是历史加息/降息周期——你会直观看到<b>价差突破阈值总是发生在周期启动之前</b>，这就是"市场定价领先实际行动"的直接证据。</li>
+      <li><b>第2张（2Y vs 政策利率）</b>：同一条2Y，换个用途——不看价差看<b>顶点/低点</b>，回答的是问题4（周期何时终结）。</li>
+      <li><b>第3张（1Y−FFR）</b>：更短horizon，回答"未来两次FOMC会不会动"。</li>
+      <li><b>第4、5张（3M10Y、2s10s）</b>：降息周期的<b>远端预警</b>——倒挂领先首次降息中位9.8个月、重新陡峭化领先末次降息19.6个月。区间宽，只作背景预警，必须与2Y−FFR联合判读。</li>
+      <li><b>第6张（5y5y通胀预期）</b>：联储的"信誉约束"——预期失锚时联储被迫行动，无论基本面数据如何。</li>
+    </ul>
+    <p><b>本层局限：</b>市场定价会犯错（2023年多次"降息抢跑"被打脸）。所以本层必须与②反应函数层联用：<b>市场定价+基本面必要性同向，才是可交易信号</b>。</p>
+  </div></details>
+  <div class="grid g1" style="margin-top:16px">
+    <div class="card"><h3 style="font-size:15px;margin-bottom:8px">2Y美债 − 联邦基金利率价差（核心信号 · 全历史）</h3>
+      <div id="ch_sprd2" class="chart tall"></div>
+      <details class="guide"><summary>📖 本图阅读指南（点击展开/收起）</summary><div class="gbody">
+        <h5>这张图在说什么</h5>
+        <p>蓝线 = <span class="term" data-k="sprd2">2Y−FFR价差</span>（2年期美债收益率 − 联邦基金利率）。红线（+0.75pct）与绿线（−0.25pct）是两条信号阈值；红/绿底色是历史加息/降息周期。</p>
+        <h5>背后的逻辑</h5>
+        <p>2Y收益率本质上是"市场预期未来2年政策利率的平均值"+少量期限溢价。当前政策利率3.88%而2Y在4.76%，意味着市场在定价"未来两年内政策利率平均要比现在高近0.9个百分点"——这就是市场在定价加息。反之，2Y低于FFR=定价降息。<span class="term" data-k="thr75">为什么阈值是+75bp而不是+50bp？</span><span class="term" data-k="thr50">为什么回落到+50bp以下就算定价瓦解？</span><span class="term" data-k="sustain">为什么要求持续10个交易日？</span></p>
+        <h5>历史回测战绩</h5>
+        <p>≥+75bp持续10日：领先首次加息<b>中位2.3个月</b>（区间0.9-4.0，5轮加息全命中）；≤−25bp持续10日：领先首次降息<b>中位1.9个月</b>（区间1.1-11.0，7轮降息全命中）。是全体系<b>命中率最高、区间最窄</b>的信号。</p>
+        <h5>如何应用</h5>
+        <p>这是"交易信号"而非"预警"：触发即意味着市场已经动了，你只需决定跟不跟。跟之前去②层确认基本面是否支持——若基本面不支持（如核心PCE动量下行），则警惕"定价抢跑"假信号（2023年剧本）。</p>
+      </div></details></div>
+    <div class="card"><h3 style="font-size:15px;margin-bottom:8px">2Y收益率 vs 政策利率（2000至今）—— 问题4：周期终点判定</h3>
+      <div id="ch_d2pol" class="chart tall"></div>
+      <details class="guide"><summary>📖 本图阅读指南（点击展开/收起）</summary><div class="gbody">
+        <h5>这张图在说什么</h5>
+        <p>金线=2Y美债收益率（市场预期），红褐线=政策利率（联储实际行动）。你会反复看到同一个模式：<b>2Y先见顶，政策利率后见顶；2Y先见底，政策利率后见底</b>。</p>
+        <h5>背后的逻辑</h5>
+        <p>市场定价的是"未来平均值"：当市场判断"这轮加息快结束了"，即使联储还在加，2Y也已经停止创新高——因为未来路径里降息部分的权重在上升。<span class="term" data-k="y2top">2Y顶点/低点判定法</span>的完整讲解点此。</p>
+        <h5>历史回测战绩</h5>
+        <p>2Y顶点领先末次加息<b>中位1.3个月</b>（区间0-4.6）；2Y低点与末次降息几乎同步（中位0.2个月）——注意：<b>降息终点无法用2Y前瞻预测，只能事后确认</b>，前瞻降息终点要靠2s10s陡峭化（下方曲线图）和全球净计数谷值。</p>
+        <h5>如何应用</h5>
+        <p>加息周期中：2Y连续20个交易日不再创新高 = 开始建仓"周期终结"交易（做多2Y久期）的起点，而非终点——终点确认需要全球净计数回落（③层）共同出现。</p>
+      </div></details></div>
+  </div>
+  <div class="grid g2" style="margin-top:16px">
+    <div class="card"><h3 style="font-size:15px;margin-bottom:8px">1Y−FFR 价差（短horizon定价）</h3><div id="ch_sprd1" class="chart"></div>
+      <details class="guide"><summary>📖 本图阅读指南（点击展开/收起）</summary><div class="gbody">
+        <h5>这张图在说什么</h5><p>1Y美债与FFR的价差，阈值±50bp/−25bp（比2Y低，因为horizon短一半，同样的政策路径摊到1年里幅度近似）。</p>
+        <h5>与2Y−FFR的分工</h5><p>2Y−FFR回答"未来2年有没有一个<b>周期</b>"；1Y−FFR回答"未来两次FOMC（约4个月）<b>动不动</b>"。1Y先动、2Y确认是典型顺序；若1Y动而2Y不动=市场只定价一次性调整，而非周期。</p>
+        <h5>回测战绩</h5><p>≥+50bp领先首次加息中位2.1个月；≤−25bp领先首次降息中位2.0个月。</p>
+      </div></details></div>
+    <div class="card"><h3 style="font-size:15px;margin-bottom:8px">3M10Y 期限利差（衰退/降息预警）</h3><div id="ch_c310" class="chart"></div>
+      <details class="guide"><summary>📖 本图阅读指南（点击展开/收起）</summary><div class="gbody">
+        <h5>这张图在说什么</h5><p>10Y−3M期限利差。<span class="term" data-k="c310">倒挂（&lt;0）是什么意思、为什么预示降息？</span></p>
+        <h5>背后的逻辑</h5><p>3M利率≈当前政策利率；10Y利率=市场对未来10年的平均预期。倒挂=市场预期"未来利率必须远低于现在"=市场在给衰退与降息定价。历史上倒挂后联储<b>必然</b>降息，区别只在早晚。</p>
+        <h5>回测战绩与局限</h5><p>领先首次降息中位<b>9.8个月</b>（区间2.3-22.8）——最远的降息预警，但区间太宽，单独无法用于择时；且1995/2019式软着陆降息<b>没有</b>倒挂（中周期调整不需要衰退）。用途：确认"降息必要性"存在与否，不用来掐时间。</p>
+      </div></details></div>
+    <div class="card"><h3 style="font-size:15px;margin-bottom:8px">2s10s 曲线形态（降息终点前瞻）</h3><div id="ch_c210" class="chart"></div>
+      <details class="guide"><summary>📖 本图阅读指南（点击展开/收起）</summary><div class="gbody">
+        <h5>这张图在说什么</h5><p>10Y−2Y利差。降息周期中的<b>重新陡峭化</b>（绿虚线+50bp）是本图的核心信号。<span class="term" data-k="c210">为什么陡峭化意味着降息接近尾声？</span></p>
+        <h5>背后的逻辑</h5><p>降息前半段，短端降得比长端快（联储主导），曲线从倒挂走向平坦；当曲线<b>重新陡峭到+50bp以上</b>，说明长端开始定价"降息见效、未来增长与通胀回升"——这恰恰意味着降息的使命即将完成。</p>
+        <h5>回测战绩</h5><p>领先末次降息<b>中位19.6个月</b>（区间4.1-27.4）——全体系对"降息终点"最远的预警。配合2Y低点（同步确认）使用：陡峭化给出早期预警，2Y见底给出终点确认。</p>
+      </div></details></div>
+    <div class="card"><h3 style="font-size:15px;margin-bottom:8px">通胀预期：5y5y远期 vs 5Y盈亏平衡</h3><div id="ch_t5" class="chart"></div>
+      <details class="guide"><summary>📖 本图阅读指南（点击展开/收起）</summary><div class="gbody">
+        <h5>这张图在说什么</h5><p>两条线都来自TIPS（通胀保值债券）与普通国债的价差：<span class="term" data-k="t5y5y">5y5y远期通胀预期</span>（5年后起算的5年平均通胀预期）与5Y盈亏平衡通胀。</p>
+        <h5>背后的逻辑</h5><p>5y5y剔除了近期通胀波动的干扰，直接度量"市场是否还相信联储能把通胀钉在2%"。<b>&gt;2.5%=预期失锚上行，联储被迫加息（2021-22剧本）；&lt;1.8%=通缩定价，降息必要性积聚</b>。当前2.12%=完全锚定——联储的行动取决于现实通胀动量（②层），而非预期压力。</p>
+        <h5>局限</h5><p>TIPS价差含流动性溢价，极端行情中（2008、2020-03）会失真下坠，此时应看调查类预期（密歇根5-10年）交叉验证。</p>
+      </div></details></div>
+  </div>
+</div>
+
+<!-- ════ P2 反应函数层 ════ -->
+<div class="page" id="p2">
+  <h2 class="pagetitle">② 联储反应函数层 —— 问题2：联储何时真实行动</h2>
+  <div class="pagesub">核心逻辑：联储是"条件触发型"机构——盯双使命（物价稳定+充分就业）。这一层不问市场怎么想，只问<b>联储自己有没有行动的必要性和压力</b>。</div>
+  <details class="guide card" style="border-left:4px solid var(--accent)"><summary>🧭 本层阅读指引（点击展开/收起）</summary><div class="gbody">
+    <p><b>建议阅读顺序与逻辑链：</b></p>
+    <ul>
+      <li><b>第1张（核心PCE动量）</b>：本层发动机。通胀是加息的<b>必要条件</b>——没有通胀动量，一切加息预期都是无源之水。重点看3M年化（绿虚线2%、红虚线3%是两条生死线）。</li>
+      <li><b>第2、3张（失业率、Sahm规则）</b>：就业是降息的<b>必要条件</b>。加息看通胀，降息看就业——这是联储双使命的不对称性。</li>
+      <li><b>第4张（泰勒规则缺口）</b>：把通胀+就业合成一个数字——"政策利率应该在哪 vs 实际在哪"。缺口=联储还有多少行动空间。</li>
+      <li><b>第5张（初请失业金）</b>：就业的高频先行指标（周频），比失业率早1-2个月反映拐点。</li>
+      <li><b>第6张（NFCI金融条件）</b>：紧缩的"传导效率表"。加息若打不动金融条件=白加，联储只能加更多。</li>
+    </ul>
+    <p><b>一句话总结本层用法：</b>通胀动量决定"联储想不想加"，就业恶化决定"联储该不该降"，泰勒缺口告诉你"还差多远"。</p>
+  </div></details>
+  <div class="grid g1" style="margin-top:16px">
+    <div class="card"><h3 style="font-size:15px;margin-bottom:8px">核心PCE：同比 / 3个月年化 / 6个月年化（加息压力核心计）</h3>
+      <div id="ch_core" class="chart tall"></div>
+      <details class="guide"><summary>📖 本图阅读指南（点击展开/收起）</summary><div class="gbody">
+        <h5>这张图在说什么</h5>
+        <p>同一份核心PCE数据的三种读法。灰线=同比（滞后、受基数效应污染）；<b>红粗线=3个月年化</b>（最灵敏的动量计）；金线=6个月年化（平滑版）。红虚线3%、绿虚线2%是两条生死线。</p>
+        <h5>背后的逻辑</h5>
+        <p><span class="term" data-k="core3m">什么是3M年化、怎么算？</span><span class="term" data-k="core2m">为什么看连续两个月≥3%而不是一个月或三个月？</span>为什么核心PCE而不是CPI：PCE是联储法定目标口径，权重随消费结构自动调整，且医保等分项口径更实。核心=剔除食品能源（价格波动大、货币政策管不了供给冲击）。</p>
+        <h5>历史回测战绩</h5>
+        <p>3M年化≥3%领先首次加息<b>19-23个月</b>（1994、2022两轮大通胀周期均极早预警）；<b>3M动量峰值领先加息速度峰值中位8个月</b>（区间1-14）——这是问题3"加息速度放缓"最重要的前瞻信号：动量见顶后，联储加息节奏随后放缓。</p>
+        <h5>如何应用</h5>
+        <p>3M年化从上向下穿2%=降息空间打开；从下向上穿3%且连续两月=加息压力确立。注意修订风险：PCE会回溯修订，单月极端值要等下月确认。</p>
+      </div></details></div>
+  </div>
+  <div class="grid g2" style="margin-top:16px">
+    <div class="card"><h3 style="font-size:15px;margin-bottom:8px">失业率 vs 自然失业率</h3><div id="ch_un" class="chart"></div>
+      <details class="guide"><summary>📖 本图阅读指南（点击展开/收起）</summary><div class="gbody">
+        <h5>这张图在说什么</h5><p>金线=实际失业率，灰线=CBO估计的自然失业率（u*，不产生通胀压力的最低可持续失业率）。</p>
+        <h5>背后的逻辑</h5><p>失业率&lt;u*=劳动力市场过热→工资-物价螺旋风险→加息燃料；失业率持续上行并接近/上穿u*=降息的必要条件趋于成熟。当前4.1% vs u*≈4.39%——<b>失业率仍低于自然率，联储没有降息压力</b>。</p>
+        <h5>局限</h5><p>u*是估计值、会回溯修订；失业率是滞后指标，拐点判断要靠初请（下图）和Sahm规则（右图）。</p>
+      </div></details></div>
+    <div class="card"><h3 style="font-size:15px;margin-bottom:8px">Sahm规则（衰退触发器）</h3><div id="ch_sahm" class="chart"></div>
+      <details class="guide"><summary>📖 本图阅读指南（点击展开/收起）</summary><div class="gbody">
+        <h5>这张图在说什么</h5><p><span class="term" data-k="sahm">Sahm规则</span>：失业率3个月均值 − 前12个月最低点，红虚线0.5=触发线。</p>
+        <h5>背后的逻辑</h5><p>失业率的上升一旦启动就有自我强化的动量（失业→消费降→裁员→更多失业）。0.5pct是历史统计中"轻微波动"与"衰退启动"的分界——自1970年以来每次触发都对应衰退，无假阳性。</p>
+        <h5>回测战绩与定位</h5><p>触发后联储必降息，但<b>领先仅0-3个月，是"确认器"不是"预警器"</b>；且只在衰退型降息中触发（软着陆降息如1995/2019不触发）。当前0.0=远离触发。用途：一旦触发，降息周期确认开始、且通常是快速深降（2001/2008剧本）。</p>
+      </div></details></div>
+    <div class="card"><h3 style="font-size:15px;margin-bottom:8px">泰勒规则缺口（政策利率−规则隐含利率）</h3><div id="ch_taylor" class="chart"></div>
+      <details class="guide"><summary>📖 本图阅读指南（点击展开/收起）</summary><div class="gbody">
+        <h5>这张图在说什么</h5><p>灰线=<span class="term" data-k="taylor">泰勒规则</span>隐含的"应该有"的利率；红褐线=实际政策利率；金色虚线（右轴）=两者之差（缺口）。</p>
+        <h5>背后的逻辑</h5><p>泰勒规则是联储反应函数的极简模型：通胀超目标多少、就业松多少，利率就该相应多高。<b>缺口&lt;−1pct=政策显著偏松、联储仍有加息空间；缺口&gt;0=政策已紧于规则要求、加息接近尾声</b>（继续加会导致不必要的衰退）。</p>
+        <h5>当前读法</h5><p>缺口−1.15pct：按规则联储"应该"在4.77%而实际只有3.88%——政策仍偏松约1个百分点，约等于4次25bp加息的空间，支持"加息周期远未终结"的判定。</p>
+        <h5>重要声明</h5><p>规则中的中性利率r*无法直接观测，本体系用假设路径（2008前2.0→2019线性降至0.5→2024后0.9）。r*每上调0.5pct，隐含利率同步+0.5pct——读缺口时请关注<b>方向与趋势</b>而非绝对水平。</p>
+      </div></details></div>
+    <div class="card"><h3 style="font-size:15px;margin-bottom:8px">初请失业金人数（4周趋势看拐点）</h3><div id="ch_icsa" class="chart"></div>
+      <details class="guide"><summary>📖 本图阅读指南（点击展开/收起）</summary><div class="gbody">
+        <h5>这张图在说什么</h5><p>每周新申请失业救济的人数（<span class="term" data-k="icsa">初请失业金</span>），全体系频率最高的就业指标（周频）。</p>
+        <h5>背后的逻辑与用法</h5><p>裁员决策到失业率体现有1-2个月时滞，初请是就业拐点的最早官方数据。<b>持续站上30万=就业恶化加速、降息必要性上升；低位平稳（当前约20万）=联储无降息压力</b>。看4周均线过滤周度噪音；感恩节-新年季节失真期（11-1月）谨慎解读。</p>
+      </div></details></div>
+    <div class="card"><h3 style="font-size:15px;margin-bottom:8px">芝加哥联储金融条件指数 NFCI</h3><div id="ch_nfci" class="chart"></div>
+      <details class="guide"><summary>📖 本图阅读指南（点击展开/收起）</summary><div class="gbody">
+        <h5>这张图在说什么</h5><p><span class="term" data-k="nfci">NFCI</span>加权105个金融指标（利差、杠杆、波动率），0=历史平均，负值=比平均宽松。</p>
+        <h5>背后的逻辑与用法</h5><p>加息通过金融条件传导到实体经济。<b>加息周期中NFCI迟迟不上行（当前−0.48，显著宽松）=紧缩传导不畅=联储需要加更多才能达到同等紧缩效果</b>——这是"利率更高更久"的直接论据。反之NFCI快速飙升（1994、2018年末）=金融系统开始承压=加息终点的约束条件生效。</p>
+      </div></details></div>
+  </div>
+</div>
+
+<!-- ════ P3 全球央行层 ════ -->
+<div class="page" id="p3">
+  <h2 class="pagetitle">③ 全球央行层 —— 跨央行联动的前瞻信号</h2>
+  <div class="pagesub">核心逻辑：全球周期共振——通胀与需求周期跨国传导，联储很难长期逆全球央行大方向而动。本层是全体系<b>预测半径最远的雷达</b>，同时用12轮历史周期验证了"全球央行净计数法"到底好不好用（⑤页）。</div>
+  <details class="guide card" style="border-left:4px solid var(--accent)"><summary>🧭 本层阅读指引（点击展开/收起）</summary><div class="gbody">
+    <p><b>建议阅读顺序与逻辑链：</b></p>
+    <ul>
+      <li><b>第1张（净加息计数6M）</b>：本层核心。红柱=全球加息潮，绿柱=全球降息潮。对照周期底纹你会看到：<b>全球浪潮总是先于联储转向而起</b>——这就是它的前瞻价值。</li>
+      <li><b>第2张（G8利率全景）</b>：看<b>转向的先后顺序</b>——谁最先动、联储第几个动。澳新加挪这类资源型小国通常最早。</li>
+      <li><b>第3张（澳加挪领先组合）</b>：把"最先动的那批"单独放大，验证你听说的"领先央行假说"。</li>
+      <li><b>第4张（扩散指数）</b>：全球共振强度计，|值|>0.5=高度共振，联储逆势概率极低。</li>
+    </ul>
+    <p><b>本层局限：</b>最远=最钝。净计数领先区间宽达4-30个月，<b>只能定方向与大致窗口，不能掐点</b>；掐点必须回到①层的2Y−FFR。2015年联储独自行动（全球未共振）说明例外存在——所以本层是"确认与预警"，不是"触发"。</p>
+  </div></details>
+  <div class="grid g1" style="margin-top:16px">
+    <div class="card"><h3 style="font-size:15px;margin-bottom:8px">全球净加息计数（G8央行 · 6个月滚动）—— 核心动量指标</h3>
+      <div id="ch_net6" class="chart tall"></div>
+      <details class="guide"><summary>📖 本图阅读指南（点击展开/收起）</summary><div class="gbody">
+        <h5>这张图在说什么</h5>
+        <p>每月统计G8央行中"近3个月政策利率上调&gt;10bp"的家数与"下调&gt;10bp"的家数，相减得当月净计数，再做6个月滚动求和。<span class="term" data-k="net6">完整构造方法与当前演算点此</span>。红虚线+2/绿虚线−2是信号阈值。</p>
+        <h5>背后的逻辑</h5>
+        <p>单一央行转向可能是本国特殊因素；<b>8家央行中多数同向行动，只能由全球性因素（通胀共振、需求共振）驱动</b>——而联储面对的也是同一个全球周期。统计上，联储从未在全球降息潮中加息，也从未在全球加息潮中降息（2015年为最接近的例外，且当年只加了1次就停了1年）。</p>
+        <h5>历史回测战绩（三大用途，对应三大问题）</h5>
+        <ul>
+          <li><b>Q1/Q2 周期启动</b>：≥+2领先首次加息4-23个月；≤−2领先首次降息3.6-30个月——最远的雷达。</li>
+          <li><b>Q3 速度拐点</b>：净计数<b>动量峰值</b>领先联储加息速度峰值中位1.0个月、降息速度峰值16.5个月——<span class="term" data-k="pacepeak">速度峰值与动量峰值是什么？</span></li>
+          <li><b>Q4 周期终结</b>：净计数峰值领先末次加息中位0.8个月（区间0.5-6.8）。</li>
+        </ul>
+        <h5>如何应用</h5>
+        <p>红柱收缩（动量见顶回落）=开始交易"加息放缓"（做多2Y/久期、鸽派逻辑）；绿柱收缩=开始交易"降息放缓"（鹰派逻辑）。当前+15=全球加息潮进行中且未见顶。</p>
+      </div></details></div>
+    <div class="card"><h3 style="font-size:15px;margin-bottom:8px">G8政策利率全景（1996至今）</h3>
+      <div id="ch_cb" class="chart tall"></div>
+      <details class="guide"><summary>📖 本图阅读指南（点击展开/收起）</summary><div class="gbody">
+        <h5>这张图在说什么</h5><p>八大央行政策利率的30年全景。美国线加粗，便于对照"谁先动、联储第几个动"。</p>
+        <h5>看图要点</h5>
+        <ul>
+          <li><b>1999-2000</b>：英/澳/加先加，联储第4个动；<b>2004-06</b>：同样剧本重演；<b>2021-22</b>：英/挪/新西兰2021年就动了，联储2022-03才动——"领先央行"三次全都更早。</li>
+          <li><b>降息端</b>：2007-08加/澳先降，联储随后；2019全球同步转向宽松。</li>
+          <li><b>日本</b>：长期零利率独立行情，2024年起加息——是全球利率正常化的一部分，但不作联储的领先指标。</li>
+        </ul>
+        <h5>局限</h5><p>新西兰（OCR序列2024-12后断供）、瑞典（2020-10后断供）未纳入；OECD为月均口径，月内多次行动会平滑——月度频率对周期判断足够。</p>
+      </div></details></div>
+  </div>
+  <div class="grid g2" style="margin-top:16px">
+    <div class="card"><h3 style="font-size:15px;margin-bottom:8px">领先央行组合：澳+加+挪 3M政策变动合计</h3><div id="ch_lead" class="chart"></div>
+      <details class="guide"><summary>📖 本图阅读指南（点击展开/收起）</summary><div class="gbody">
+        <h5>这张图在说什么</h5><p>把澳大利亚、加拿大、挪威三家"资源型小型开放经济体"的3个月政策变动加总——<span class="term" data-k="leadcb">为什么选这三家？</span></p>
+        <h5>回测战绩与结论</h5><p>≥+25bp领先联储首次加息<b>5.5-24个月</b>（1999/2004/2022三次全命中）；≤−25bp领先首次降息2.6-29.9个月。<b>但2015年完全失效</b>（联储独自行动），2023年还出过"暂停后再加"的噪音。<b>结论：你听说的"领先央行假说"方向正确，但只能当确认信号，不能单独当触发信号</b>——必须与净计数（③层）和2Y−FFR（①层）三者取交集。</p>
+      </div></details></div>
+    <div class="card"><h3 style="font-size:15px;margin-bottom:8px">全球扩散指数（净行动央行占比）</h3><div id="ch_diff" class="chart"></div>
+      <details class="guide"><summary>📖 本图阅读指南（点击展开/收起）</summary><div class="gbody">
+        <h5>这张图在说什么</h5><p>（加息央行数−降息央行数）÷在统计央行总数。+1=全部同向加息，−1=全部同向降息，0=完全分裂。</p>
+        <h5>用法</h5><p>与净计数的区别：净计数看<b>动量总量</b>，扩散指数看<b>共振广度</b>。|扩散指数|&gt;0.5=全球高度共振，联储逆势概率极低；在0附近=各国各自为政，此时全球层信号降权，以①②层为准。当前读数见总览G8矩阵。</p>
+      </div></details></div>
+  </div>
+</div>
+
+<!-- ════ P4 流动性数量层 ════ -->
+<div class="page" id="p4">
+  <h2 class="pagetitle">④ 流动性数量层 —— 价格之外的"量"</h2>
+  <div class="pagesub">核心逻辑：利率是流动性的<b>价格</b>，资产负债表是流动性的<b>数量</b>。本层回答的是"约束条件"：加息周期能被资金面约束逼停（2019回购危机），流动性枯竭也能逼联储转向宽松（2020-03、2023-03）。</div>
+  <details class="guide card" style="border-left:4px solid var(--accent)"><summary>🧭 本层阅读指引（点击展开/收起）</summary><div class="gbody">
+    <p><b>建议阅读顺序与逻辑链：</b></p>
+    <ul>
+      <li><b>第1、2张（净流动性+四账户）</b>：先看合成指标净流动性，再看它的三个构成（总资产/TGA/ON RRP）——理解钱从哪来、被谁吸走。</li>
+      <li><b>第3张（SOFR−IORB）</b>：货币市场"压力计"，QT还能走多远的直接度量。</li>
+      <li><b>第4张（M2同比）</b>：最广义的货币总量视角。</li>
+      <li><b>第5、6张（信用利差、美元）</b>：流动性收缩的"苦主"——信用利差走阔与美元急升是约束生效的标志。</li>
+    </ul>
+    <p><b>本层定位：</b>不提供周期启动信号，提供<b>终点约束信号</b>——当资金面发出警报（SOFR异常、利差飙升、美元暴涨），加息周期会被提前终结，无论通胀如何。</p>
+  </div></details>
+  <div class="grid g2" style="margin-top:16px">
+    <div class="card"><h3 style="font-size:15px;margin-bottom:8px">净流动性 = 联储总资产 − TGA − ON RRP</h3><div id="ch_netliq" class="chart"></div>
+      <details class="guide"><summary>📖 本图阅读指南（点击展开/收起）</summary><div class="gbody">
+        <h5>这张图在说什么</h5><p><span class="term" data-k="netliq">净流动性</span>：银行体系真实可用的美元流动性（万亿美元）。</p>
+        <h5>背后的逻辑</h5><p>联储总资产投放基础货币，但TGA（财政部存款）和ON RRP（货币基金停泊）是两个"吸水池"——钱进了这两个池子就不在银行体系里。净流动性=扣除后的真实水位。<b>趋势下行=风险资产逆风；急升=联储被迫投放（2020-03疫情、2023-03 SVB），都是加息周期终结的旁证</b>。</p>
+        <h5>当前读法</h5><p>见总览第一格（可点击看完整演算）。ON RRP已降至0=缓冲垫耗尽，此后QT每抽一块钱都直接抽银行准备金——资金面敏感度上升，SOFR−IORB（右图）的权重应上调。</p>
+      </div></details></div>
+    <div class="card"><h3 style="font-size:15px;margin-bottom:8px">联储资产负债表四账户</h3><div id="ch_bs" class="chart"></div>
+      <details class="guide"><summary>📖 本图阅读指南（点击展开/收起）</summary><div class="gbody">
+        <h5>这张图在说什么</h5><p>总资产（WALCL）=水源；TGA与ON RRP=两个吸水池；准备金=银行体系最终留存（万亿美元）。</p>
+        <h5>用法</h5><p><b>QT进行时</b>：总资产下行，先看ON RRP下降（抽货币基金的钱，无痛），ON RRP归零后再看准备金（抽银行的钱，有痛）。<b>准备金跌破$3万亿=进入货币市场压力区</b>（2019年9月回购危机时准备金仅$1.4万亿，当前充裕度远高于彼）。QT终止或放缓的公告=加息周期终结的前奏信号。</p>
+      </div></details></div>
+    <div class="card"><h3 style="font-size:15px;margin-bottom:8px">SOFR − IORB（货币市场压力计）</h3><div id="ch_sofr" class="chart"></div>
+      <details class="guide"><summary>📖 本图阅读指南（点击展开/收起）</summary><div class="gbody">
+        <h5>这张图在说什么</h5><p><span class="term" data-k="sofr_iorb">SOFR−IORB</span>：货币市场实际利率 vs 联储给准备金的利率。</p>
+        <h5>背后的逻辑</h5><p>准备金充裕时，SOFR应略低于或贴近IORB（银行不缺钱，没人愿意高价借钱）。<b>SOFR持续高于IORB超+10bp=准备金不再充裕</b>——2019-09回购危机前正是这个模式，随后联储被迫结束QT并重启扩表。这是"QT还能走多远"的直接测量，也是加息周期<b>资金面终点约束</b>的最早警报。</p>
+      </div></details></div>
+    <div class="card"><h3 style="font-size:15px;margin-bottom:8px">M2 同比增速</h3><div id="ch_m2" class="chart"></div>
+      <details class="guide"><summary>📖 本图阅读指南（点击展开/收起）</summary><div class="gbody">
+        <h5>这张图在说什么</h5><p><span class="term" data-k="m2">M2</span>（现金+存款+货币基金）的同比增速，最广义的货币总量。</p>
+        <h5>用法</h5><p>M2同比转负（2023年）是1959年有数据以来仅第四次——极端紧缩信号，事后看确实对应了加息周期尾声。M2回升=货币条件自发宽松，若通胀未归位则构成联储维持紧缩的理由（当前+4%上下=中性偏松，边际上支持"联储仍需加息"的判定）。</p>
+      </div></details></div>
+    <div class="card"><h3 style="font-size:15px;margin-bottom:8px">信用利差：Baa−10Y国债</h3><div id="ch_baa" class="chart"></div>
+      <details class="guide"><summary>📖 本图阅读指南（点击展开/收起）</summary><div class="gbody">
+        <h5>这张图在说什么</h5><p><span class="term" data-k="baa">Baa−10Y信用利差</span>：最低投资级企业债与国债的收益率差=市场对信用风险的定价（金线）。灰色为高收益债OAS（ICE授权所限仅近3年）。</p>
+        <h5>用法</h5><p>信用是紧缩传导的"最后一公里"。<b>利差突破2.5%且加速走阔=企业融资开始流血=加息终点的金融稳定约束生效</b>（2018-12剧本：利差飙升逼联储转向）。当前低位平稳（10年分位见总览点击讲解）=金融稳定不构成约束，联储的加息空间不受信用市场掣肘。</p>
+      </div></details></div>
+    <div class="card"><h3 style="font-size:15px;margin-bottom:8px">广义美元指数</h3><div id="ch_dxy" class="chart"></div>
+      <details class="guide"><summary>📖 本图阅读指南（点击展开/收起）</summary><div class="gbody">
+        <h5>这张图在说什么</h5><p>贸易加权广义美元指数=全球美元流动性的镜像。</p>
+        <h5>用法</h5><p>美元急升=全球美元流动性收缩→非美经济体美元债务压力→最终通过各种渠道倒逼联储（1985广场协议、2016年"美元急升暂停加息"剧本）。美元若在当前水平再急升10%+，需上调"加息周期提前终结"的概率。</p>
+      </div></details></div>
+  </div>
+</div>
+
+<!-- ════ P5 回测验证 ════ -->
+<div class="page" id="p5">
+  <h2 class="pagetitle">⑤ 历史回测验证 —— 每个信号过去到底灵不灵</h2>
+  <div class="pagesub">这张表只回答一个问题：<b>历史上，每个信号在联储行动之前多久响起？</b>点击表格里任何一个数字，就能看到那一次信号的完整时间线：哪天触发、联储哪天行动、间隔怎么算、当时可以怎么用。</div>
+
+  <!-- 30秒读表教程：用一个真实格子走一遍 -->
+  <div class="card" style="border-left:4px solid var(--accent)">
+    <h3 style="font-size:15px;margin-bottom:10px">🧭 30秒学会读这张表 —— 拿一个真实格子走一遍</h3>
+    <p style="font-size:13.5px;line-height:1.9">看矩阵第1行（<span class="term" data-k="sprd2">2Y−FFR ≥ +75bp</span>）× H5列交叉处的数字 <b>2.3</b>。它不是评分、不是代码，是一个<b>时间长度</b>，完整含义如下：</p>
+    <div class="btline">
+      <div class="nd"><b>2022-01-05</b><span>信号触发：2Y−FFR价差升破+75bp<br>且连续10个交易日站稳</span></div>
+      <div class="sg"><i>领先 2.3 个月</i></div>
+      <div class="nd"><b>2022-03-16</b><span>事件发生：联储宣布首次加息<br>（H5周期起点，最终加了525bp）</span></div>
+    </div>
+    <div class="calc" style="font-family:ui-monospace,Menlo,monospace;font-size:12.8px;background:var(--chip);border:1px dashed var(--line);border-radius:8px;padding:8px 12px;margin:10px 0">领先月数 = ( 2022-03-16 − 2022-01-05 ) = 70个日历天 ÷ 30.44 ≈ <b>2.3 个月</b>　—— 每个格子都是这道除法，没有任何人工修饰</div>
+    <ul style="font-size:13.5px;line-height:2;margin:6px 0 0;padding-left:20px">
+      <li><b>实战含义</b>：如果你在2022年1月5日看到这个信号亮起，历史经验=首次加息大概率在约0.9~4个月内落地（该行历史区间）。你有整个2月的时间从容做空2Y美债、缩短久期——而不是等3月16日联储官宣后和市场一起挤。</li>
+      <li><b>列</b>：H1~H5 = 1994年以来的5轮加息周期，C1~C7 = 7轮降息周期，表头小字是真实起止日期。</li>
+      <li><b>"未触发"</b> = 那轮周期里这个信号从没响过。这是重要信息：比如Sahm规则只在衰退型降息（C4/C5/C7）响，在1995、2019两轮软着陆降息中全程沉默——在软着陆剧本里等Sahm，会完全踏空。</li>
+      <li><b>"—"</b> = 该信号不检验这类周期（加息信号不会去检验降息周期）。</li>
+      <li><b>最右两列</b>：中位 = 历史领先月数的中位数（你的预测窗口定位锚）；命中 = 触发次数 ÷ 适用周期数（衡量可靠性）。</li>
+    </ul>
+  </div>
+
+  <!-- 矩阵 + 格子详情 -->
+  <div class="card" style="margin-top:16px">
+    <h3 style="font-size:15px;margin-bottom:8px">信号 × 周期 领先月数矩阵　<span style="font-size:12px;color:var(--ink2);font-weight:400">（金色格子=信号响过，点击任意格子看完整时间线；点击最左行名看该行整体战绩）</span></h3>
+    <div style="overflow-x:auto"><table id="btTable"></table></div>
+    <div id="btDetail"></div>
+  </div>
+
+  <!-- 三个经典案例 -->
+  <h3 style="margin:22px 0 4px;font-size:16px">三个经典案例 —— 同样的表，三种完全不同的用法</h3>
+  <div class="casegrid">
+    <div class="card case">
+      <h4>案例1 · 近雷达教科书：2022年加息（H5 × 2Y−FFR）</h4>
+      <div class="tl">2022-01-05 信号触发 → 2022-03-16 首次加息 ｜ 领先 2.3 个月</div>
+      <p>2021年底，核心PCE已连月走高，联储口头仍称"暂时性通胀"，但<b>市场已经不等了</b>：2Y收益率相对政策利率的价差在1月5日升破+75bp——这意味着交易员真金白银押注"不止一次加息"。</p>
+      <p><b>当时能做什么</b>：信号亮起后你有约2个月窗口，在债券暴跌前完成缩短久期/做空2Y。等到3月官宣，2Y收益率已上行超100bp，肉已被吃完。</p>
+      <p><b>教训</b>：这是近雷达信号——窗口短（0.9~4个月）但命中率5/5。它的价值是"扣扳机的时机"，不是"方向的判断"。</p>
+    </div>
+    <div class="card case">
+      <h4>案例2 · 远雷达的代价：1999年加息（H2 × 全球净计数）</h4>
+      <div class="tl">1997-10-01 信号触发 → 1999-06-30 首次加息 ｜ 领先 20.9 个月</div>
+      <p>1997年10月，全球G8央行净加息计数升破+2——信号响了。但联储真正首次加息在<b>21个月之后</b>的1999年6月。中间隔着亚洲金融危机、俄罗斯违约、LTCM崩盘，联储甚至在1998年反向降息三次（C3）。</p>
+      <p><b>如果当时看到信号就做空债券</b>：你会先扛过一整轮联储降息带来的债券上涨，浮亏和资金成本足以让仓位被强平——方向最终对了，人没了。</p>
+      <p><b>教训</b>：远雷达（领先4~23个月）只用来定方向、建观察名单，<b>绝不用来扣扳机</b>。必须等它与其他信号形成区间交集（见总览页交集图）。</p>
+    </div>
+    <div class="card case">
+      <h4>案例3 · 衰退确认器与软着陆陷阱：2024年降息（C7 × Sahm）</h4>
+      <div class="tl">2024-07-01 信号触发 → 2024-09-18 首次降息50bp ｜ 领先 2.6 个月</div>
+      <p>2024年7月，失业率3个月均值升破过去一年低点0.5个百分点，Sahm规则触发，市场当时一片"衰退来了"的恐慌。两个月后联储以50bp的大幅降息开局——信号干净利落。</p>
+      <p><b>但注意矩阵里同行的"未触发"</b>：1995年（C2）和2019年（C6）两轮软着陆降息，Sahm从头到尾没响过——那两轮根本就没有衰退，失业率始终平稳。</p>
+      <p><b>教训</b>：Sahm是"衰退型降息"的确认器，不是降息周期的通用预告器。<b>先判断剧本类型（有无衰退），再决定看哪一行</b>——这就是本表"未触发"列存在的意义。</p>
+    </div>
+  </div>
+
+  <!-- 现在怎么用这张表 -->
+  <div class="card" style="margin-top:16px">
+    <h3 style="font-size:15px;margin-bottom:8px">🎯 现在该看哪几行 —— 把表对到当下</h3>
+    <div id="btNow"></div>
+  </div>
+
+  <!-- 周期档案 -->
+  <div class="card" style="margin-top:16px">
+    <h3 style="font-size:15px;margin-bottom:8px">联储政策周期档案（矩阵列的完整信息）</h3>
+    <div style="overflow-x:auto"><table id="cycTable"></table></div>
+    <details class="guide"><summary>📖 周期划分口径说明（点击展开/收起）</summary><div class="gbody">
+      <p>周期以FOMC公告的政策利率目标首次变动日为起点、末次变动日为终点。两类特殊情形：①<b>中周期调整</b>（1995-96、1998、2019的3次以内降息）单列保留——它们是"软着陆剧本"的样本；②<b>应急降息</b>（2020-03）并入C6统计。2026-09重启的加息周期（H6）正在进行中，不进入回测统计，仅作实时监测对象。</p>
+    </div></details>
+  </div>
+</div>
+
+<!-- ════ P6 方法论 ════ -->
+<div class="page" id="p6">
+  <h2 class="pagetitle">⑥ 方法论 · 术语总表</h2>
+  <div class="pagesub">四层指标 → 四大问题 → 预测区间交集。先读方法论建立框架，术语总表可随时点开任何一个词条的完整讲解。</div>
+  <div class="card method">
+    <h4>一、体系总架构</h4>
+    <p>本体系把"预判联储"拆成四个递进问题，每个问题由不同层级、不同预测半径的指标回答，最后用<b>预测区间交集</b>压缩出最窄窗口：</p>
+    <ul>
+      <li><b>Q1 市场何时开始定价</b>（预测半径：当下）→ ①市场定价层。<span class="term" data-k="sprd2">2Y−FFR价差</span>是核心：历史上市场定价领先实际行动2-4个月，因此"市场何时定价"≈"行动前2-4个月"。</li>
+      <li><b>Q2 联储何时真实行动</b>（预测半径：4-24个月）→ ②反应函数层+③全球央行层。基本面必要性（<span class="term" data-k="core3m">核心PCE 3M动量</span>破3%领先19-23个月）与全球共振（<span class="term" data-k="net6">净计数</span>转正领先4-23个月）给出最早的远雷达。</li>
+      <li><b>Q3 速度边际放缓</b>（预测半径：1-16个月）→ <span class="term" data-k="pacepeak">动量拐点信号</span>：净计数动量峰值、核心PCE 3M动量峰值。峰值确认后交易反向逻辑（加息放缓→做多2Y久期/鸽派；降息放缓→做空久期/鹰派）。</li>
+      <li><b>Q4 周期终结</b>（预测半径：0-18个月）→ 市场顶点/低点信号：<span class="term" data-k="y2top">2Y收益率顶点</span>领先末次加息1.3个月、<span class="term" data-k="c210">2s10s陡峭化</span>领先末次降息19.6个月、净计数峰值领先末次加息0.8个月。</li>
+    </ul>
+    <h4>二、关于"全球央行净计数法"——回测结论</h4>
+    <p><b>有效，但有明确分工</b>：① 对"联储首次行动"的领先区间为4-30个月——最远的雷达，但单独用区间太宽，必须与2Y−FFR（2-4个月）取交集；② 真正的独门价值在<b>Q3速度拐点</b>——净计数动量峰值领先联储加息速度峰值中位1个月、降息速度峰值16.5个月，其他指标替代不了；③ "领先央行"假说部分成立：<span class="term" data-k="leadcb">澳加挪组合</span>在1999/2004/2022三个加息周期领先联储5.5-24个月，但2015年失效、2023年有噪音——<b>只能作确认信号，不能作触发信号</b>。</p>
+    <h4>三、数据与口径</h4>
+    <ul>
+      <li>数据源：FRED（圣路易斯联储）+ OECD央行政策利率，41个序列，全部免费公共数据、免API key。</li>
+      <li>政策利率：2008-12-16后取<span class="term" data-k="ffr">目标区间中值</span>，之前取有效联邦基金利率（DFF）。</li>
+      <li>全球口径：<span class="term" data-k="cb_g8">G8</span>（美/欧/英/澳/加/日/瑞/挪）月均政策利率。新西兰（2024-12断供）、瑞典（2020-10断供）未纳入。</li>
+      <li>泰勒规则的r*为假设路径（2008前2.0 → 2019线性降至0.5 → 2024后0.9），属模型假设而非数据。</li>
+      <li>高收益债OAS因ICE授权仅保留近3年；长历史信用利差用<span class="term" data-k="baa">穆迪Baa−10Y</span>替代。</li>
+    </ul>
+    <h4>四、使用纪律</h4>
+    <ul>
+      <li><b>任何单一信号不交易</b>：至少两层同向（如"净计数转正" + "2Y−FFR破阈值"）才构成可交易信号。</li>
+      <li><b>区间交集原则</b>：远雷达（净计数4-23M）∩ 中雷达（核心PCE动量）∩ 近雷达（2Y−FFR 0.9-4M）= 行动窗口压缩至2-4个月内。</li>
+      <li><b>软着陆周期例外</b>：1995/2019式中周期调整不伴随衰退信号（Sahm/曲线倒挂均不触发），若机械等待衰退信号将完全踏空——此时全球净计数与2Y−FFR是唯一可靠信号。</li>
+    </ul>
+    <h4>五、术语总表（点击展开完整讲解）</h4>
+    <div id="glossaryIndex" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px"></div>
+    <h4>六、免责声明</h4>
+    <p>本看板为研究工具，全部信号基于历史统计规律，不构成投资建议。历史领先区间不保证未来重演；政策制度变化（如通胀目标制调整、QT常态化）可能改变信号有效性。</p>
+  </div>
+</div>
+
+</main>
+<footer id="foot"></footer>
+
+<!-- 术语弹窗 -->
+<div id="modalMask"></div>
+<div id="modal"><button id="modalClose">✕</button><h3 id="mTitle"></h3><div class="msub" id="mSub"></div><div id="mBody"></div></div>
+
+<script>
+let D = window.DASH;
+const $ = id => document.getElementById(id);
+let dark = false;
+const charts = [];
+
+/* ── 主题 ── */
+function palette(){
+  return dark ? {ink:'#ece4d0',ink2:'#a89a7d',line:'#3a3122',bg:'#1e1a12',hike:'rgba(208,122,99,.10)',cut:'rgba(138,176,143,.10)',up:'#d07a63',down:'#8ab08f',ac:'#c9a44a',amber:'#c9a44a'}
+              : {ink:'#28231a',ink2:'#6f6450',line:'#e4dac2',bg:'#fffdf6',hike:'rgba(150,66,47,.07)',cut:'rgba(74,107,82,.07)',up:'#96422f',down:'#4a6b52',ac:'#97771f',amber:'#8a6d1f'};
+}
+$('btnTheme').onclick = () => {
+  dark = !dark;
+  document.body.classList.toggle('dark', dark);
+  $('btnTheme').textContent = dark ? '浅色模式' : '深色模式';
+  renderAll();
+};
+
+/* ── 导航 ── */
+function goPage(pid){
+  document.querySelectorAll('nav a').forEach(x => x.classList.remove('active'));
+  document.querySelectorAll('.page').forEach(x => x.classList.remove('active'));
+  document.querySelector(`nav a[data-p="${pid}"]`).classList.add('active');
+  $(pid).classList.add('active');
+  renderAll();
+  window.scrollTo({top:0});
+}
+document.querySelectorAll('nav a').forEach(a => a.onclick = () => goPage(a.dataset.p));
+document.querySelectorAll('.fstep').forEach(f => f.onclick = () => goPage(f.dataset.go));
+
+/* ── 周期底纹 ── */
+function cycleAreas(){
+  const p = palette(), areas = [];
+  D.cycles.hike.forEach(c => areas.push([{xAxis:c.start, itemStyle:{color:p.hike}}, {xAxis:c.end||D.meta.data_end}]));
+  D.cycles.cut.forEach(c  => areas.push([{xAxis:c.start, itemStyle:{color:p.cut}},  {xAxis:c.end}]));
+  return areas;
+}
+function baseOpt(series, extra={}){
+  const p = palette();
+  return Object.assign({
+    animation:false,
+    grid:{left:60,right:24,top:36,bottom:64},
+    tooltip:{trigger:'axis',axisPointer:{type:'cross'},backgroundColor:p.bg,borderColor:p.line,textStyle:{color:p.ink,fontSize:12}},
+    xAxis:{type:'time',axisLine:{lineStyle:{color:p.line}},axisLabel:{color:p.ink2,fontSize:11}},
+    yAxis:{type:'value',scale:true,splitLine:{lineStyle:{color:p.line}},axisLabel:{color:p.ink2,fontSize:11}},
+    dataZoom:[{type:'inside'},{type:'slider',height:20,bottom:8,borderColor:p.line,backgroundColor:'transparent',textStyle:{color:p.ink2},startValue:'1990-01-01'}],
+    legend:{textStyle:{color:p.ink2,fontSize:11},top:6},
+    series
+  }, extra);
+}
+function mk(id, opt){
+  const el = $(id); if(!el) return;
+  let c = echarts.getInstanceByDom(el);
+  if(!c){ c = echarts.init(el); charts.push(c); }
+  c.setOption(opt, true);
+}
+const L = (name, data, color, extra={}) => Object.assign({name, type:'line', showSymbol:false, data, lineStyle:{width:1.6, color}, itemStyle:{color}}, extra);
+const zeroLine = {silent:true, symbol:'none', lineStyle:{color:'#999',type:'dashed',width:1}, label:{show:false}, data:[{yAxis:0}]};
+
+/* ══════════ 术语库：每个词条 = 是什么 / 怎么算 / 为什么 / 怎么用 / 回测战绩 ══════════ */
+const GLOSSARY = {
+ffr:{t:"政策利率（区间中值）",s:"美联储联邦基金目标利率的度量口径",b:c=>`
+<h4>是什么</h4><p>2008年12月起，联储以"目标区间"形式公布政策利率（如当前 <b>${c.tgt_l}% – ${c.tgt_u}%</b>），而不是单点利率。市场与媒体引用时通常用区间中值。</p>
+<h4>怎么算（当前演算）</h4><div class="formula">区间中值 = (下限 + 上限) ÷ 2 = (${c.tgt_l} + ${c.tgt_u}) ÷ 2 = <b>${c.ffr_mid}%</b></div>
+<p>2008-12-16之前没有区间制，本体系用"有效联邦基金利率DFF"（银行间实际成交的隔夜利率）替代，保证30年连续可比。</p>
+<h4>为什么用它做基准</h4><p>它是全美利率体系的锚：国债、房贷、企业债、美元衍生品全部围绕它定价。判断"市场定价了多少加息/降息"，第一步就是先确立这个基准，再看市场利率（如2Y美债）相对它高多少、低多少。</p>
+<h4>怎么用</h4><p>本身不是信号，是所有价差的"零轴"。它的变动日=联储实际行动日，回测中的"首次/末次加息降息"都以它标记。</p>`},
+sprd2:{t:"2Y−FFR 价差",s:"全体系最领先、命中率最高的核心信号",b:c=>`
+<h4>是什么</h4><p>2年期美债收益率 − 联邦基金利率。2Y收益率的本质是<b>市场预期的"未来2年政策利率平均值"</b>加上少量期限溢价，因此价差≈市场正在定价的政策方向与幅度。</p>
+<h4>怎么算（当前演算）</h4><div class="formula">2Y−FFR = ${c.d2}% − ${c.ffr_mid}% = <b>${c.sprd2>0?'+':''}${c.sprd2}pct</b>（10年分位 ${c.sprd2_pct}%）</div>
+<h4>为什么看它</h4><p>联储加息/降息从来不是"一次会议"而是一个"周期"（连续多次同向行动）。2Y的期限恰好覆盖一个周期的前半段：若市场预期"周期来了"，2Y会抢在联储行动之前系统性偏离FFR。当前+0.88pct意味着市场在定价未来2年平均政策利率比现在高约88bp——大约3-4次25bp加息。</p>
+<h4>历史回测战绩</h4><p>≥+75bp持续10日：领先首次加息中位<b>2.3个月</b>（0.9-4.0，5轮全命中）；≤−25bp持续10日：领先首次降息中位<b>1.9个月</b>（1.1-11.0，7轮全命中）。是四大问题中Q1（市场何时定价）与Q2（联储何时行动）的近端标尺。</p>
+<h4>局限</h4><p>含期限溢价噪音（缩表期溢价走阔会虚高读数）；会出现"抢跑"假信号（2023年三度定价降息被打脸）——必须与②层基本面（核心PCE动量）联用过滤。</p>`},
+thr75:{t:"为什么阈值是 ±75bp / −25bp，而不是别的数字？",s:"阈值的设定逻辑与回测依据",b:c=>`
+<h4>阈值的语义</h4><p>联储行动以25bp为一格。<b>+75bp = 3次加息</b>：市场若定价了3次以上，意味着它认为这是一个"周期"（持续多个季度），而不是一次性微调。−25bp = 至少1次降息：降息周期通常又深又快，第一次25bp的定价就足以作为方向信号。</p>
+<h4>为什么不用+50bp</h4><p>+50bp只等于2次加息的定价——历史上大量"鹰派噪音"会短暂达到这个水平（一两次偏鹰讲话就能推高2Y五十个基点），若用+50bp，假信号率显著上升。+75bp要求市场把"连续3次"写进价格，是"噪音"与"承诺"的分界。<b>这正是"回落至+50bp以下=加息定价瓦解"的原因</b>：定价不足2次=市场不再相信有"周期"，最多相信一次性调整。</p>
+<h4>为什么+125bp=定价多次加息</h4><p>+125bp = 5次25bp，超过两次FOMC会议能完成的量——市场已在定价一个跨越数季的加息路径。它不改变方向判断，只告诉你定价的深度（押注强度）。</p>
+<h4>口径声明</h4><p>阈值是"经验常数"：由25bp步长的语义设定，并经12轮历史周期检验有效（命中率100%）。它不是物理定律——若未来联储改用50bp步长常态化，阈值应同步上调。</p>`},
+thr50:{t:"为什么回落至+50bp以下 = 加息定价瓦解？",s:"定价深度的语义",b:c=>`
+<h4>直接回答</h4><p>"明明还有2次加息的空间为什么算瓦解"——因为本体系判断的对象是<b>"周期"</b>（跨多季度的连续行动），不是"次数"。价差&lt;+50bp意味着市场只肯为"不到2次"出价：这对应的情景是"最多再象征性加一次就结束"，即市场已不相信周期会延续。对交易而言，"周期延续"与"周期尾声"是完全相反的仓位方向，+50bp就是这条分界线。</p>
+<h4>配套规则</h4><p>反过来，从低位<b>重新上穿</b>+75bp=周期定价重建（2023年硅谷银行后降息定价被全部收回、重新定价加息即此形态）。阈值之间（+50~+75bp）是"犹豫区"，不做方向判断。</p>`},
+sustain:{t:"为什么要求“持续10个交易日”？",s:"噪音过滤器",b:c=>`
+<h4>逻辑</h4><p>单日穿越阈值可以是任何噪音：一次数据公布、一次讲话、一次月末再平衡。要求<b>持续10个交易日（约两周）</b>=要求定价经历至少一次宏观数据发布和不同市场环境的考验仍然存在。历史上真正的周期定价一旦建立就具有黏性（趋势自我强化），而噪音定价通常3-5日内回落。</p>
+<h4>代价与权衡</h4><p>代价是信号晚到约两周——在回测的lead-time统计中已包含这个延迟（即实际领先期是扣除确认期之后的净领先）。10日是在"足够快"与"足够稳"之间的折中；若你追求更快，可用5日+①层其他图表交叉确认。</p>`},
+pct:{t:"10年分位数",s:"当前读数在历史中的位置",b:c=>`
+<h4>怎么算</h4><p>取最近10年该指标的全部日度/月度读数，计算"当前值大于其中百分之多少的日子"。例如2Y−FFR当前分位90%，意思是过去10年里只有10%的日子价差比现在更高。</p>
+<h4>为什么用10年窗口</h4><p>利率的绝对水平在不同时代没有可比性（2008-2015零利率时代 vs 2023年5%时代），分位数把读数标准化为"近期历史中的相对位置"。10年≈覆盖一个完整的加息-降息-零利率-再加息轮回。</p>
+<h4>用法</h4><p>分位&gt;90%=极端读数，均值回归概率上升（对"周期终结"类问题有提示价值）；分位50%上下=中性，不提供方向信息。</p>`},
+net6:{t:"全球净加息计数（6M）",s:"全体系预测半径最远的雷达 · 速度拐点确认器",b:c=>`
+<h4>是什么</h4><p>把G8央行（美/欧/英/澳/加/日/瑞/挪）当作一个"全球货币政策委员会"：每月统计其中处于加息状态的家数与降息状态的家数，相减得到净计数，再6个月滚动求和。</p>
+<h4>怎么算（当前演算）</h4><div class="formula">第1步：每家央行看"本月政策利率 vs 3个月前"：变动&gt;+10bp记"加息中"，&lt;−10bp记"降息中"，其间记"按兵不动"<br>第2步：当月净计数 = 加息家数 − 降息家数（当前：4 − 0 = +4）<br>第3步：对净计数做6个月求和 → 当前 = <b>+${c.net6}</b>（截至 ${c.net6_date}）</div>
+<h4>为什么±10bp</h4><p>月均值会因行动发生在一月中的哪天而产生"半次"变动（如月中加息25bp，月均只体现约12bp）。±10bp的门槛能抓住这种月度内行动，同时滤掉利率的日常微小波动。</p>
+<h4>历史回测战绩（三大用途）</h4><p>① ≥+2领先联储首次加息<b>4-23个月</b>、≤−2领先首次降息3.6-30个月（最远雷达）；② <b>动量峰值</b>领先联储加息速度峰值中位1.0个月、降息速度峰值16.5个月（问题3的独门信号）；③ 峰值领先末次加息中位0.8个月（问题4的确认信号）。</p>
+<h4>局限</h4><p>最远=最钝：区间宽，只能定方向和大致窗口；2015年例外（联储独自行动）。掐点必须回到2Y−FFR。</p>`},
+cb_g8:{t:"G8央行口径与±10bp规则",s:"全球层的统计对象与行动判定",b:c=>`
+<h4>统计对象</h4><p>美国（联储）、欧元区（欧央行）、英国、澳大利亚、加拿大、日本、瑞士、挪威——覆盖全球约70%的可自由交易债券市值。数据为OECD汇总的各央行官方政策利率月均値。</p>
+<h4>为什么是月均値</h4><p>各国决议日期不同（欧央行周四、联储周三、日银不定），日频对齐会产生大量技术性毛刺；月均値把所有央行放到同一时间网格上，代价是月内多次行动被平滑——对"周期判断"（季度尺度）完全够用。</p>
+<h4>为什么不含新/瑞典</h4><p>新西兰OCR公开序列2024-12后断供、瑞典2020-10后断供（OECD停更），为保数据完整性未纳入——这不影响结论方向（两国体量小）。</p>`},
+leadcb:{t:"领先央行组合（澳/加/挪）",s:"“资源型小国先行”假说的验证",b:c=>`
+<h4>假说</h4><p>澳大利亚、加拿大、挪威是资源出口型小型开放经济体：对全球大宗商品需求、全球融资条件的变化最敏感，且经济体量小、转身快，因此<b>它们的央行往往比联储更早感知并响应全球周期拐点</b>。</p>
+<h4>回测结论（部分成立）</h4><p>1999、2004、2022三个加息周期中，该组合领先联储首次加息<b>5.5-24个月</b>，方向全部正确。<b>但2015年完全失效</b>（联储独自加息，三家未动），2023年出现"暂停后再加"的噪音。</p>
+<h4>使用纪律</h4><p>定位为<b>确认信号</b>：它先动 → 上调"联储将动"的概率，但不开仓；触发信号永远是①层的2Y−FFR。当前读数：澳${c.lead_banks_3m.AU>0?'+':''}${c.lead_banks_3m.AU} / 加${c.lead_banks_3m.CA>0?'+':''}${c.lead_banks_3m.CA} / 挪${c.lead_banks_3m.NO>0?'+':''}${c.lead_banks_3m.NO}（3M合计变动，pct）。</p>`},
+diff:{t:"全球扩散指数",s:"共振广度测量",b:c=>`
+<h4>怎么算</h4><div class="formula">扩散指数 = (加息央行数 − 降息央行数) ÷ 在统计央行总数 = (${c.hikes_now} − ${c.cuts_now}) ÷ 8 = <b>${((c.hikes_now-c.cuts_now)/8).toFixed(2)}</b></div>
+<h4>与净计数的分工</h4><p>净计数（6M求和）度量"动量总量"，扩散指数度量"当下广度"。+1=全部同向加息、−1=全部同向降息、0=完全分裂。|值|&gt;0.5=高度共振期，联储逆势概率极低；0附近=各国分化期，全球层信号降权。</p>`},
+core3m:{t:"核心PCE 3个月年化",s:"联储最看重的通胀动量计",b:c=>`
+<h4>是什么</h4><p>核心PCE = 个人消费支出物价指数剔除食品和能源（联储的法定通胀目标口径，比CPI权重更动态、口径更实）。"3个月年化"=把最近3个月的增长率换算成"如果保持这个速度一整年会涨多少"。</p>
+<h4>怎么算（当前演算）</h4><div class="formula">3M年化 = (当期指数 ÷ 3个月前指数)⁴ − 1<br>= (${c.core_idx_now} ÷ ${c.core_idx_3m})⁴ − 1 = <b>${c.core_3m}%</b><br>对照：同比 = ${c.core_yoy}%，6M年化 = ${c.core_6m}%</div>
+<h4>为什么看3M年化而不是同比</h4><p>同比是"过去12个月的平均"，会把9个月前的旧通胀背在身上（基数效应）——2023年通胀明明已经回落，同比却高企了半年多。3M动量只背3个月旧账，<b>拐点识别比同比早约6个月</b>。为什么不再短到1个月：单月数据噪音太大且PCE会修订。</p>
+<h4>为什么是≥3%这条线</h4><p>联储目标2%。3%年化的语义：通胀以"每年超目标1个百分点"的速度运行——这不是误差范围，是明确脱靶。且3%这条线在1994与2022两轮大通胀中都给出了19-23个月的超早预警。</p>
+<h4>历史回测战绩</h4><p>3M年化≥3%领先首次加息19-23个月；<b>3M动量峰值领先加息速度峰值中位8个月</b>（区间1-14）——问题3"加息速度放缓"的最重要前瞻信号。</p>`},
+core2m:{t:"为什么“连续两个月”≥3%，而不是1个月或3个月？",s:"确认窗口的逻辑",b:c=>`
+<h4>为什么不看单月</h4><p>单月年化波动极大（一个月0.1pct的指数误差放大到年化就是1.2pct以上），且PCE会回溯修订——2024年1月曾单月飙升后下修。用单月会产生大量假警报。</p>
+<h4>为什么不等三个月</h4><p>等三个月确认，你就把动量信号的领先性让掉了三分之一——3M年化本身已是三个月信息，再等三个月才确认，信号的"动量峰值领先8个月"优势会被吃掉大半。</p>
+<h4>结论</h4><p>"连续两个月"=一次重复观测排除修订/噪音 + 不过度牺牲时效。这是信噪比与时效性的折中点，不是定理；若你风险偏好更高，可用"单月≥3%+NFCI同步收紧"替代。</p>`},
+sahm:{t:"Sahm规则",s:"衰退是否已经开始的统计判据",b:c=>`
+<h4>是什么</h4><p>由联储经济学家Claudia Sahm提出：当失业率的3个月均值比前12个月的最低点高出0.5个百分点，衰退在统计意义上已经开始。</p>
+<h4>怎么算（当前演算）</h4><div class="formula">Sahm = 失业率3M均值 − 前12个月3M均值的最小值 = <b>${c.sahm}</b>（触发线 0.5）</div>
+<h4>为什么有效</h4><p>失业率上升有自我强化的动量（失业→消费降→裁员→更多失业），0.5pct是"波动"与"趋势"的历史分界：1970年以来每次触发都对应衰退，无假阳性。</p>
+<h4>在本体系的定位</h4><p><b>降息的"确认器"而非"预警器"</b>：触发后联储必降，但只领先0-3个月，且只在衰退型降息中触发（1995/2019软着陆降息它不触发）。当前0.0=降息的必要条件（就业恶化）完全不存在——这是"当前为何是加息而非降息剧本"的关键证据之一。</p>`},
+taylor:{t:"泰勒规则与隐含利率",s:"联储反应函数的极简模型",b:c=>`
+<h4>是什么</h4><p>1993年John Taylor提出：政策利率应当 = 中性利率 + 通胀 + 对通胀超调的惩罚 + 对就业缺口的补偿。它是"联储应该怎么做"的基准答案。</p>
+<h4>怎么算（当前演算）</h4><div class="formula">r_泰勒 = r* + π_核心 + 0.5×(π_核心 − 2) + (u* − u)<br>= ${c.rstar} + ${c.core_yoy} + 0.5×(${c.core_yoy} − 2) + (${c.nrou} − ${c.un})<br>= ${c.rstar} + ${c.core_yoy} + ${(0.5*(c.core_yoy-2)).toFixed(2)} + ${(c.nrou-c.un).toFixed(2)} = <b>${c.taylor}%</b><br>缺口 = 实际 ${c.ffr_mid}% − ${c.taylor}% = <b>${c.taylor_gap>0?'+':''}${c.taylor_gap}pct</b></div>
+<h4>每一项的含义</h4><p>r*（中性利率${c.rstar}%）=不松不紧的利率，无法观测只能估计（本体系用假设路径：2008前2.0→2019降至0.5→2024后0.9，<b>这是模型假设不是数据</b>）；0.5×(π−2)=通胀每超目标1pct、利率要多加0.5pct（实际利率收紧）；u*−u=就业缺口（失业率低于自然率=过热，要加息）。</p>
+<h4>怎么用</h4><p>缺口&lt;−1pct=政策显著偏松、仍有加息空间（当前−1.15pct≈还差4次25bp）；缺口&gt;0=政策紧于规则要求、加息接近尾声。读<b>方向和趋势</b>，别纠结绝对水平（r*假设±0.5pct会平移整条线）。</p>`},
+nfci:{t:"NFCI 金融条件指数",s:"紧缩传导效率表",b:c=>`
+<h4>是什么</h4><p>芝加哥联储每周发布，加权105个金融指标（信用利差、杠杆、波动率、房贷条件等）。0=1971年以来平均水平；负值=比平均宽松，正值=比平均紧张。</p>
+<h4>当前读数</h4><div class="cur">当前 NFCI = <b>${c.nfci}</b> → 金融条件显著宽松</div>
+<h4>怎么用</h4><p>① 加息周期中NFCI不上行（现状）=紧缩传导不畅=联储需要加更多才能达到同样的紧缩效果——"更高更久"的论据；② NFCI快速飙升（1994年末、2018年末）=金融系统承压=加息终点的约束生效；③ 它与核心PCE动量一松一紧对照看：通胀动量高+金融条件松=加息必要性与空间并存。</p>`},
+icsa:{t:"初请失业金人数",s:"就业拐点的最高频官方指标",b:c=>`
+<h4>是什么</h4><p>每周四劳工部发布：当周新申请失业救济金的人数。裁员决策到失业率体现有1-2个月时滞，初请是最早知道"企业开始裁人"的官方数据。</p>
+<h4>当前读数</h4><div class="cur">当前约 <b>${(c.icsa/1000).toFixed(0)}千人</b>/周 → 历史低位区，就业无恶化迹象</div>
+<h4>用法</h4><p>看4周均线过滤周度噪音；持续站上30万=就业恶化加速（降息必要性上升）；11-1月节假季数据失真需谨慎解读。与Sahm规则分工：初请是预警（早但吵），Sahm是确认（晚但准）。</p>`},
+netliq:{t:"净流动性（总资产−TGA−ON RRP）",s:"银行体系真实水位",b:c=>`
+<h4>是什么</h4><p>联储资产负债表投放的基础货币，扣除两个"吸水池"后真正留在银行体系里的钱。</p>
+<h4>怎么算（当前演算）</h4><div class="formula">净流动性 = 总资产WALCL − 财政部存款TGA − 隔夜逆回购ON RRP<br>= ${(c.walcl/1e6).toFixed(2)} − ${(c.tga/1e6).toFixed(2)} − ${(c.rrp/1e6).toFixed(2)} = <b>$${(c.netliq/1e6).toFixed(2)}万亿</b>（10年分位 ${c.netliq_pct}%）</div>
+<h4>三个账户的角色</h4><p>WALCL=水源（QE加水、QT抽水）；TGA=财政部在联储的存款（发债收钱=吸水，花钱=放水）；ON RRP=货币基金停泊在联储的闲钱（2023年高峰$2.4万亿，当前已归零=<b>缓冲垫耗尽，此后QT直接抽银行准备金</b>）。</p>
+<h4>怎么用</h4><p>趋势下行=风险资产逆风；急升=联储被迫投放（2020-03、2023-03 SVB），均对应加息周期终结。ON RRP归零后，④层的SOFR−IORB权重上调。</p>`},
+sofr_iorb:{t:"SOFR − IORB",s:"QT极限的直接测量",b:c=>`
+<h4>是什么</h4><p>SOFR=国债抵押隔夜回购利率（货币市场真实成交价）；IORB=联储付给银行准备金的利率（利率走廊的实际顶）。</p>
+<h4>怎么算（当前演算）</h4><div class="formula">SOFR − IORB = <b>${c.sofr_iorb>0?'+':''}${c.sofr_iorb}pct</b>（压力线 +0.10pct）</div>
+<h4>为什么有效</h4><p>准备金充裕时，银行不需要去货币市场借钱，SOFR应贴着IORB下方运行。SOFR持续高于IORB超+10bp=银行开始缺钱——2019年9月回购危机前正是这个形态，随后联储被迫结束QT并扩表。<b>它是"QT还能走多远"的压力表，也是加息周期资金面终点约束的最早警报。</b></p>`},
+m2:{t:"M2 货币存量同比",s:"最广义的货币总量视角",b:c=>`
+<h4>是什么</h4><p>M2=现金+活期+储蓄存款+小额定期+零售货币基金。它的同比增速回答：经济中"钱"的总量在扩张还是收缩。</p>
+<h4>当前读数</h4><div class="cur">M2同比 = <b>${c.m2yoy}%</b></div>
+<h4>用法</h4><p>M2同比转负（2023年）是1959年以来仅第四次，属于极端紧缩信号——事后看对应了加息周期尾声。回升至正增长（现状）=货币条件自发宽松：若通胀未归位，反而构成联储维持紧缩的理由。</p>`},
+baa:{t:"Baa−10Y 信用利差",s:"信用风险定价 · 加息终点的金融稳定约束",b:c=>`
+<h4>是什么</h4><p>穆迪Baa级（最低档投资级）企业债收益率 − 10年期国债收益率。利差=市场要求的违约风险补偿。</p>
+<h4>当前读数</h4><div class="cur">Baa−10Y = <b>${c.baa10y}%</b>（10年分位 ${c.baa10y_pct}%）</div>
+<h4>用法</h4><p>突破2.5%且加速走阔=企业融资开始流血，金融稳定约束生效（2018-12利差飙升逼联储转向的剧本）；低位平稳（现状）=金融稳定不构成约束。注：ICE高收益债OAS因授权仅保留近3年数据，故长历史用此序列替代。</p>`},
+dxy:{t:"广义美元指数",s:"全球美元流动性的镜像",b:c=>`
+<h4>是什么</h4><p>联储编制的贸易加权美元指数（对26种货币）。美元是全球融资货币：美元指数急升=全球美元流动性收缩。</p>
+<h4>用法</h4><p>美元急升→非美经济体美元债务压力→危机通过各种渠道传回美国→倒逼联储放缓（2016年美元急升后联储推迟加息一年的剧本）。在"加息周期能走多远"的约束清单中，美元是外部约束项。</p>`},
+c310:{t:"3M10Y 倒挂",s:"最远的降息预警",b:c=>`
+<h4>是什么</h4><p>10年期 − 3个月期国债收益率。3M≈当前政策利率，10Y=市场对未来10年的平均预期。</p>
+<h4>为什么倒挂预示降息</h4><p>倒挂=市场预期"未来利率必须远低于现在"——只有衰退迫使联储大幅降息时这才合理。历史上倒挂后联储必然降息，区别只在早晚。</p>
+<h4>回测战绩与局限</h4><p>领先首次降息中位<b>9.8个月</b>（区间2.3-22.8）——最远但最钝；且软着陆型降息（1995/2019）不出现倒挂。用途：确认"降息必要性是否存在"，不用于择时。当前+${c.c310}pct=未倒挂、无衰退定价。</p>`},
+c210:{t:"2s10s 重新陡峭化",s:"降息终点的最远预警",b:c=>`
+<h4>是什么</h4><p>10Y−2Y利差。降息周期中，短端被联储快速压低、长端在"降息见效"预期下率先回升，曲线从倒挂/平坦重新走陡。</p>
+<h4>为什么陡峭化=降息近终点</h4><p>长端回升=市场在定价"降息将见效、未来增长与通胀回升"——这正是联储停止降息的条件。市场总是在联储之前行动，所以曲线先陡、末次降息后到。</p>
+<h4>回测战绩</h4><p>重新站上+50bp持续20日，领先末次降息<b>中位19.6个月</b>（区间4.1-27.4）。与2Y低点（同步确认）搭配：陡峭化给早期预警，2Y见底确认终点。当前2s10s=+${c.c210}pct。</p>`},
+t5y5y:{t:"5y5y 远期通胀预期",s:"联储信誉的定价",b:c=>`
+<h4>是什么</h4><p>由TIPS与名义国债价差推算：市场预期的"5年之后起算的5年平均通胀率"。剔除近端通胀干扰，纯粹度量"市场还信不信联储能把通胀钉在2%"。</p>
+<h4>当前读数</h4><div class="cur">5y5y = <b>${c.t5yifr}%</b> → 完全锚定在目标附近</div>
+<h4>用法</h4><p>&gt;2.5%=预期失锚，联储<b>被迫</b>加息（无论就业如何）；&lt;1.8%=通缩定价，降息必要性积聚。锚定状态下（现状），联储的行动完全取决于现实通胀动量（②层）——这就是当前"通胀数据主导一切"的微观基础。局限：极端流动性冲击时TIPS价差失真（2008、2020-03），需与调查类预期交叉验证。</p>`},
+pacepeak:{t:"速度峰值与动量峰值（Q3核心概念）",s:"“加得多快”先于“加到多少”见顶",b:c=>`
+<h4>定义</h4><p>"速度"=政策利率的3个月变化量（如联储2022年6-11月以每次75bp的速度加息=速度峰值期）。"速度峰值"=一个周期中加/降息速度最快的那个月；"动量峰值"=前瞻指标（全球净计数、核心PCE 3M年化）自身拐点的月份。</p>
+<h4>为什么速度先见顶</h4><p>联储的决策模式：压力最大时用最大力度（2022年75bp×4），压力边际缓解后先降速（50→25→暂停）再停止。<b>降速必然发生在停止之前</b>——所以"动量见顶→速度见顶→末次行动"是固定的三段式序列。</p>
+<h4>回测战绩</h4><p>全球净计数动量峰值领先联储加息速度峰值中位<b>1.0个月</b>、降息速度峰值<b>16.5个月</b>；核心PCE 3M动量峰值领先加息速度峰值中位<b>8个月</b>（1-14）。</p>
+<h4>交易映射（反向逻辑）</h4><p>确认速度见顶后：加息放缓=做多2Y/久期、成长股（鸽派交易）；降息放缓=做空久期、美元（鹰派逻辑）。确认方式：净计数回落+核心PCE 3M动量见顶双确认。</p>`},
+y2top:{t:"2Y收益率顶点/低点判定法",s:"Q4周期终结的市场信号",b:c=>`
+<h4>逻辑</h4><p>2Y定价"未来2年的平均政策利率"。当市场开始认为"加息快结束"，即使联储还在加，未来路径中降息的权重也在上升→2Y停止创新高→<b>2Y顶点领先末次加息</b>。降息端同理但更快。</p>
+<h4>回测战绩</h4><p>2Y顶点领先末次加息中位<b>1.3个月</b>（0-4.6，5轮全命中）；2Y低点与末次降息几乎同步（中位0.2个月）——降息终点无法用2Y前瞻，只能同步确认，前瞻要靠2s10s陡峭化。</p>
+<h4>操作规则</h4><p>加息周期中"2Y连续20个交易日不再创新高"=开始建仓周期终结交易的起点；终点确认需③层全球净计数回落共同出现。当前2Y=${c.d2}%，仍在创新高区域=远未接近终点。</p>`},
+};
+
+/* ── 弹窗 ── */
+function showTerm(k){
+  const g = GLOSSARY[k]; if(!g) return;
+  $('mTitle').textContent = g.t;
+  $('mSub').textContent = g.s;
+  $('mBody').innerHTML = g.b(D.current);
+  $('modalMask').style.display = 'block';
+  $('modal').style.display = 'block';
+}
+function hideTerm(){ $('modalMask').style.display='none'; $('modal').style.display='none'; }
+$('modalMask').onclick = hideTerm;
+$('modalClose').onclick = hideTerm;
+document.addEventListener('keydown', e => { if(e.key==='Escape') hideTerm(); });
+document.addEventListener('click', e => {
+  const t = e.target.closest('.term, .tchip, .kpi');
+  if(t){ const k = t.dataset.k; if(k) showTerm(k); }
+});
+</script>
+<script>
+/* ── 渲染 ── */
+function renderAll(){
+  const p = palette(), c = D.current, areas = cycleAreas();
+  $('updInfo').textContent = '数据截至 ' + c.date + ' · 更新于 ' + D.meta.updated;
+  $('foot').textContent = '流动性前瞻监测体系 · 数据源 FRED/OECD · 仅供研究，不构成投资建议';
+
+  /* 第一步：KPI（全部可点击看术语详解） */
+  const kpi = (k,v,s,cls='',key='') => `<div class="kpi" data-k="${key}"><div class="k">${k}</div><div class="v ${cls}">${v}</div><div class="s">${s}</div><div class="more">点击查看完整讲解 ▸</div></div>`;
+  $('kpis').innerHTML =
+    kpi('政策利率(区间中值)', c.ffr_mid+'%', '最近行动: '+(c.recent_actions[c.recent_actions.length-1]||{}).date, '', 'ffr') +
+    kpi('2Y−FFR价差', (c.sprd2>0?'+':'')+c.sprd2+'pct', '10年分位 '+c.sprd2_pct+'%', c.sprd2>=0.75?'up':(c.sprd2<=-0.25?'down':''), 'sprd2') +
+    kpi('全球净加息计数(6M)', c.net6, '加息央行'+c.hikes_now+'家 / 降息'+c.cuts_now+'家', c.net6>=2?'up':(c.net6<=-2?'down':''), 'net6') +
+    kpi('核心PCE 3M年化', c.core_3m+'%', '同比 '+c.core_yoy+'% · 分位'+c.core_3m_pct+'%', c.core_3m>=3?'up':'', 'core3m') +
+    kpi('泰勒规则缺口', (c.taylor_gap>0?'+':'')+c.taylor_gap+'pct', '隐含利率 '+c.taylor+'%', c.taylor_gap<-1?'up':'', 'taylor') +
+    kpi('净流动性', '$'+(c.netliq/1e6).toFixed(2)+'万亿', '总资产−TGA−ON RRP · 10年分位 '+c.netliq_pct+'%', '', 'netliq');
+
+  /* 第二步：四大问题卡 + 术语标签 */
+  const TERMS = {
+    q1:[['sprd2','2Y−FFR价差'],['thr75','±75bp阈值为何'],['sustain','持续10日'],['pct','10年分位']],
+    q2:[['core3m','核心PCE 3M年化'],['core2m','连续两月≥3%'],['taylor','泰勒规则'],['sahm','Sahm规则']],
+    q3:[['pacepeak','速度/动量峰值'],['net6','全球净计数'],['core3m','PCE动量']],
+    q4:[['y2top','2Y顶点/低点'],['c210','2s10s陡峭化'],['net6','净计数峰值']],
+  };
+  $('qcards').innerHTML = ['q1','q2','q3','q4'].map((q,i)=>{
+    const v = D.verdict[q];
+    const chips = TERMS[q].map(([k,name])=>`<span class="tchip" data-k="${k}">${name}</span>`).join('');
+    return `<div class="card qcard"><h3>问题${i+1}｜${v.title}</h3><div class="state">${v.state}</div><div class="detail">${v.detail}</div><div class="watch"><b>盯什么：</b>${v.watch}</div><div class="terms">${chips}</div></div>`;
+  }).join('');
+
+  /* 数据来源与刷新 */
+  $('srcbar').innerHTML =
+    `<b>数据来源：</b>FRED（圣路易斯联储经济数据）+ OECD央行政策利率库，共41个序列，全部免费公共数据、免API key。`+
+    `<b>数据截至：</b>${c.date}　<b>本页生成于：</b>${D.meta.updated}　`+
+    `<b>刷新方式：</b>点击右上角"↻ 刷新数据"——页面会自动从数据仓库拉取最新数据并重绘全部图表与判定（数据仓库每日06:30及工作日15:45自动更新，北京时间）。若刷新失败多为网络无法访问数据仓库，稍后再试即可。自托管（Docker）部署时，该按钮会直接触发服务端重新采集全部41个序列。`+
+    `<b>口径备忘：</b>政策利率2008年后取区间中值、之前取有效利率DFF；全球层为OECD月均政策利率（G8口径）；ICE高收益债OAS仅近3年（授权限制），长历史信用利差以穆迪Baa−10Y替代。`;
+
+  /* 第三步：预测区间交集图 */
+  const ls = D.lead_stats.filter(s=>s.n>=2 && s.median!==null);
+  const cats = [], bands = [];
+  ls.forEach(s=>{
+    cats.push(s.signal + '｜' + s.use.replace(/Q1\/Q2 /,'').replace(/Q3 /,'').replace(/Q4 /,''));
+    bands.push([s.q25, s.q75, s.median]);
+  });
+  mk('ch_win', baseOpt([], {
+    grid:{left:280,right:40,top:30,bottom:40},
+    xAxis:{type:'value',name:'领先月数',nameTextStyle:{color:p.ink2},axisLabel:{color:p.ink2},splitLine:{lineStyle:{color:p.line}}},
+    yAxis:{type:'category',data:cats,axisLabel:{color:p.ink2,fontSize:11,width:260,overflow:'truncate'},axisLine:{lineStyle:{color:p.line}}},
+    dataZoom:[{type:'inside'}],
+    series:[{type:'custom',renderItem:(pr,api)=>{
+      const y = api.coord([0, pr.dataIndex])[1];
+      const x1 = api.coord([api.value(0),0])[0], x2 = api.coord([api.value(1),0])[0], xm = api.coord([api.value(2),0])[0];
+      return {type:'group',children:[
+        {type:'rect',shape:{x:x1,y:y-8,width:Math.max(x2-x1,2),height:16},style:{fill:p.ac,opacity:.35}},
+        {type:'circle',shape:{cx:xm,cy:y,r:5},style:{fill:p.ac}}
+      ]};
+    },data:bands}]
+  }));
+
+  /* G8央行矩阵 */
+  $('cbTable').innerHTML = '<tr><th>央行</th><th>利率%</th><th>3M变动</th><th>6M变动</th><th>状态</th></tr>' +
+    D.cb_matrix.map(r=>`<tr><td class="hl">${r.cb}</td><td>${r.rate}</td>
+      <td class="${r.chg3m>0.1?'up':(r.chg3m<-0.1?'down':'')}">${r.chg3m>0?'+':''}${r.chg3m}</td>
+      <td class="${r.chg6m>0.1?'up':(r.chg6m<-0.1?'down':'')}">${r.chg6m>0?'+':''}${r.chg6m}</td>
+      <td><span class="pill ${r.state==='加息中'?'hike':(r.state==='降息中'?'cut':'hold')}">${r.state}</span></td></tr>`).join('');
+
+  /* P1 */
+  mk('ch_sprd2', baseOpt([
+    L('2Y−FFR', D.charts.sprd2, p.ac, {markArea:{silent:true,data:areas},
+      markLine:{silent:true,symbol:'none',label:{show:false},lineStyle:{type:'dashed'},data:[{yAxis:0.75,lineStyle:{color:p.up}},{yAxis:-0.25,lineStyle:{color:p.down}},zeroLine.data[0]]}})
+  ]));
+  mk('ch_d2pol', baseOpt([
+    L('2Y美债', D.charts.policy_d2.d2, p.ac, {markArea:{silent:true,data:areas}}),
+    L('政策利率', D.charts.policy_d2.policy, p.up)
+  ]));
+  mk('ch_sprd1', baseOpt([L('1Y−FFR', D.charts.sprd1, p.ac)]));
+  mk('ch_c310', baseOpt([L('3M10Y', D.charts.c310, p.ac, {areaStyle:{opacity:.12},markLine:zeroLine})]));
+  mk('ch_c210', baseOpt([L('2s10s', D.charts.c210, p.ac, {areaStyle:{opacity:.12},
+    markLine:{silent:true,symbol:'none',label:{show:false},data:[{yAxis:0.5,lineStyle:{color:p.down,type:'dashed'}},zeroLine.data[0]]}})]));
+  mk('ch_t5', baseOpt([L('5y5y远期', D.charts.t5yifr, p.ac), L('5Y盈亏平衡', D.charts.t5yie, p.amber)]));
+
+  /* P2 */
+  mk('ch_core', baseOpt([
+    L('同比', D.charts.core.yoy, '#999'),
+    L('3M年化', D.charts.core.m3, p.up, {lineStyle:{width:2.2,color:p.up},markLine:{silent:true,symbol:'none',label:{show:false},data:[{yAxis:3,lineStyle:{color:p.up,type:'dashed'}},{yAxis:2,lineStyle:{color:p.down,type:'dashed'}}]}}),
+    L('6M年化', D.charts.core.m6, p.ac)
+  ]));
+  mk('ch_un', baseOpt([L('失业率', D.charts.un_nrou.un, p.ac), L('自然失业率', D.charts.un_nrou.nrou, '#999')]));
+  mk('ch_sahm', baseOpt([L('Sahm', D.charts.sahm, p.up, {areaStyle:{opacity:.15},
+    markLine:{silent:true,symbol:'none',label:{show:false},data:[{yAxis:0.5,lineStyle:{color:p.up,type:'dashed'}}]}})]));
+  mk('ch_taylor', baseOpt([
+    L('泰勒隐含利率', D.charts.taylor.taylor, '#999'),
+    L('实际政策利率', D.charts.taylor.policy, p.up),
+    L('缺口(右轴)', D.charts.taylor.gap, p.ac, {yAxisIndex:1, lineStyle:{type:'dashed',color:p.ac}})
+  ],{yAxis:[{type:'value',scale:true,splitLine:{lineStyle:{color:p.line}},axisLabel:{color:p.ink2}},
+            {type:'value',scale:true,splitLine:{show:false},axisLabel:{color:p.ac}}]}));
+  mk('ch_icsa', baseOpt([L('初请(人)', D.charts.icsa, p.ac)]));
+  mk('ch_nfci', baseOpt([L('NFCI', D.charts.nfci, p.ac, {areaStyle:{opacity:.12},markLine:zeroLine})]));
+
+  /* P3 */
+  mk('ch_net6', baseOpt([
+    {name:'净加息计数(6M)', type:'bar', data:D.charts.net6,
+     itemStyle:{color: pr => pr.value[1]>=0 ? p.up : p.down},
+     markArea:{silent:true,data:areas},
+     markLine:{silent:true,symbol:'none',label:{show:false},data:[{yAxis:2,lineStyle:{color:p.up,type:'dashed'}},{yAxis:-2,lineStyle:{color:p.down,type:'dashed'}},zeroLine.data[0]]}}
+  ]));
+  const cbNames = {US:'美国',EZ:'欧元区',GB:'英国',AU:'澳大利亚',CA:'加拿大',JP:'日本',CH:'瑞士',NO:'挪威'};
+  mk('ch_cb', baseOpt(Object.keys(D.charts.cb_rates).map((k,i)=>
+    L(cbNames[k]||k, D.charts.cb_rates[k], null, {lineStyle:{width:k==='US'?2.4:1.2,opacity:k==='US'?1:.75}}))));
+  mk('ch_lead', baseOpt([L('澳+加+挪 3M合计', D.charts.lead3m, p.ac, {areaStyle:{opacity:.12},
+    markLine:{silent:true,symbol:'none',label:{show:false},data:[{yAxis:0.25,lineStyle:{color:p.up,type:'dashed'}},{yAxis:-0.25,lineStyle:{color:p.down,type:'dashed'}},zeroLine.data[0]]}})]));
+  mk('ch_diff', baseOpt([L('扩散指数', D.charts.diff, p.ac, {areaStyle:{opacity:.12},markLine:zeroLine})]));
+
+  /* P4 */
+  mk('ch_netliq', baseOpt([L('净流动性($万亿)', D.charts.netliq.map(p2=>[p2[0],+(p2[1]/1e6).toFixed(3)]), p.ac, {areaStyle:{opacity:.12}})]));
+  const T = arr => arr.map(p2=>[p2[0],+(p2[1]/1e6).toFixed(3)]);
+  mk('ch_bs', baseOpt([
+    L('总资产', T(D.charts.bs.walcl), p.ac), L('TGA', T(D.charts.bs.tga), '#999'),
+    L('ON RRP', T(D.charts.bs.rrp), p.amber), L('准备金', T(D.charts.bs.res), p.down)],{yAxis:{type:'value',name:'$万亿',nameTextStyle:{color:p.ink2},scale:true,splitLine:{lineStyle:{color:p.line}},axisLabel:{color:p.ink2}}}));
+  mk('ch_sofr', baseOpt([L('SOFR−IORB', D.charts.sofr_iorb, p.up, {areaStyle:{opacity:.12},markLine:zeroLine})]));
+  mk('ch_m2', baseOpt([L('M2同比%', D.charts.m2yoy, p.ac, {markLine:zeroLine})]));
+  mk('ch_baa', baseOpt([L('Baa−10Y', D.charts.baa10y, p.up, {areaStyle:{opacity:.12}}),
+                        L('高收益OAS(近3年)', D.charts.hy, '#999')]));
+  mk('ch_dxy', baseOpt([L('广义美元指数', D.charts.dxy, p.ac)]));
+
+  /* P5 tables */
+  const CYC = {};
+  [...D.cycles.hike, ...D.cycles.cut].forEach(c=>CYC[c.id]=c);
+  const cycIds = ['H1','H2','H3','H4','H5','C1','C2','C3','C4','C5','C6','C7'];
+  const sigs = [...new Set(D.backtest.map(b=>b.signal+'｜'+b.use))];
+  const rowsOf = sg => D.backtest.filter(b=>b.signal+'｜'+b.use===sg);
+  const statOf = sg => { const r0 = D.backtest.find(b=>b.signal+'｜'+b.use===sg); return r0 && D.lead_stats.find(s=>s.signal===r0.signal&&s.use===r0.use); };
+  const evtName = (use,cy) => use.includes('首次') ? (cy.startsWith('H')?'联储首次加息':'联储首次降息')
+                           : use.includes('末次') ? (cy.startsWith('H')?'末次加息':'末次降息')
+                           : (cy.startsWith('H')?'加息速度峰值（放缓拐点）':'降息速度峰值（放缓拐点）');
+  $('btTable').innerHTML = '<tr><th>信号｜验证对象</th>'+cycIds.map(x=>{
+      const c = CYC[x];
+      const rg = c ? c.start.slice(0,7)+' → '+(c.end?c.end.slice(0,7):'进行中') : '';
+      return `<th>${x}<small>${rg}</small></th>`;
+    }).join('')+'<th>中位</th><th>触发率</th></tr>' +
+    sigs.map((sg,si)=>{
+      const rows = rowsOf(sg);
+      const stat = statOf(sg);
+      return `<tr><td class="hl btrow" data-si="${si}" style="white-space:nowrap">${sg}</td>` +
+        cycIds.map(cid=>{
+          const rr = rows.find(b=>b.cycle===cid);
+          if(!rr) return '<td class="btna">—</td>';
+          if(rr.lead_m===null) return `<td class="btmiss" data-si="${si}" data-cy="${cid}">未触发</td>`;
+          return `<td class="btv" data-si="${si}" data-cy="${cid}">${rr.lead_m}</td>`;
+        }).join('') + `<td class="hl" style="text-align:center">${stat&&stat.n?stat.median:'—'}</td><td style="text-align:center;color:var(--ink2)">${stat?stat.n+'/'+rows.length:'—'}</td></tr>`;
+    }).join('');
+
+  function showBtCell(si, cy){
+    const sg = sigs[si]; const parts = sg.split('｜'); const sigName = parts[0], use = parts[1];
+    const rows = rowsOf(sg); const stat = statOf(sg);
+    const vals = rows.filter(r=>r.lead_m!==null).map(r=>r.lead_m);
+    let inner = `<h4>${sigName}　<span style="font-size:12px;color:var(--ink2);font-weight:400">验证对象：${use}${cy?'　｜　周期：'+cy:'　｜　该行整体战绩'}</span></h4>`;
+    if(!cy){
+      inner += `<ul><li>在 <b>${rows.length}</b> 轮适用周期中触发 <b>${stat?stat.n:vals.length}</b> 次（触发率 ${stat?stat.n+'/'+rows.length:'—'}）。</li>
+        <li>领先月数区间 <b>${Math.min(...vals)} ~ ${Math.max(...vals)}</b> 个月，中位 <b>${stat?stat.median:'—'}</b> 个月，四分位 ${stat?stat.q25+'~'+stat.q75:'—'} 个月。</li>
+        <li>点击该行任意金色格子，查看某一次触发的完整时间线与计算过程。</li></ul>`;
+    } else {
+      const rr = rows.find(b=>b.cycle===cy); const c = CYC[cy];
+      const cycInfo = c ? `${cy}（${c.start} → ${c.end||'进行中'}，${c.note}）` : cy;
+      if(!rr){
+        inner += `<ul><li>${cycInfo}</li><li>该信号不检验此类周期（加息信号不检验降息周期，反之亦然）。</li></ul>`;
+      } else if(rr.lead_m===null){
+        inner += `<ul><li>${cycInfo}</li>
+          <li><b>该周期内此信号从未达到触发条件。</b>这不是数据缺失，而是重要信息：两种典型原因——①剧本不匹配（如Sahm只在衰退型降息触发，1995/2019软着陆降息全程不响）；②该周期由其他信号主导。</li>
+          <li>点击同一行里其他金色格子，看这个信号在哪些周期响过、提前多久。</li></ul>`;
+      } else {
+        const days = Math.round((new Date(rr.event_date)-new Date(rr.signal_date))/86400000);
+        inner += `<div style="font-size:12.5px;color:var(--ink2);margin-bottom:2px">${cycInfo}</div>
+        <div class="btline">
+          <div class="nd"><b>${rr.signal_date}</b><span>信号触发：${sigName}</span></div>
+          <div class="sg"><i>领先 ${rr.lead_m} 个月</i></div>
+          <div class="nd"><b>${rr.event_date}</b><span>事件发生：${evtName(use,cy)}</span></div>
+        </div>
+        <div class="calc">领先月数 = ( ${rr.event_date} − ${rr.signal_date} ) = ${days}个日历天 ÷ 30.44 ≈ <b>${rr.lead_m} 个月</b></div>
+        <ul>
+          <li><b>当时怎么用</b>：信号触发当日即知，无需等事件发生。按该行历史中位 <b>${stat?stat.median:'—'}</b> 个月（历史区间 ${Math.min(...vals)}~${Math.max(...vals)} 个月）定位事件窗口，在窗口内完成布局，而不是等联储官宣。</li>
+          <li><b>这一行整体</b>：${rows.length}轮适用周期触发${stat?stat.n:vals.length}次，领先区间 ${vals.length?Math.min(...vals)+'~'+Math.max(...vals):'—'} 个月。</li>
+        </ul>`;
+      }
+    }
+    $('btDetail').innerHTML = inner;
+  }
+  $('btTable').addEventListener('click', e=>{
+    const td = e.target.closest('td'); if(!td || td.dataset.si===undefined) return;
+    document.querySelectorAll('#btTable td').forEach(x=>x.classList.remove('sel'));
+    td.classList.add('sel');
+    showBtCell(+td.dataset.si, td.dataset.cy||null);
+  });
+  showBtCell(sigs.findIndex(s=>s.startsWith('2Y-FFR ≥ +75bp')), 'H5');
+
+  /* P5 现在怎么用 */
+  (function(){
+    const c = D.current;
+    const row = (name, now, line, state, ok) => `<tr><td>${name}</td><td style="font-weight:700">${now}</td><td>${line}</td><td style="color:${ok?'var(--up)':'var(--ink2)'};font-weight:${ok?700:400}">${state}</td></tr>`;
+    $('btNow').innerHTML = `
+      <p style="font-size:13.5px;line-height:1.9;margin-top:0"><b>第一步：定位当前周期。</b>数据截至 ${c.date}：H6加息周期已于2026-09-17重启（首次+25bp，当前目标区间 ${c.tgt_l}%–${c.tgt_u}%）。<b>因此矩阵里"Q1/Q2首次加息"那几行已经兑现完毕</b>——它们回答的问题是过去时。当前该盯的是 <b>Q3行（速度峰值：加息何时放缓）</b> 和 <b>Q4行（末次加息：周期何时终结）</b>。</p>
+      <table><tr><th>当前该盯的信号</th><th>当前读数</th><th>触发条件（点击行名看详解）</th><th>状态</th></tr>
+      ${row('全球净计数动量峰值（Q3）', '净计数(6M) = '+c.net6, '动量见顶回落 → 领先加息速度峰值中位1.0个月', '仍在高位、峰值未确认', false)}
+      ${row('核心PCE 3M动量峰值（Q3）', '3M年化 = '+c.core_3m+'%', '动量见顶回落 → 领先加息速度峰值中位8个月', '未确认见顶', false)}
+      ${row('2Y收益率顶点（Q4）', '2Y−FFR价差 = +'+c.sprd2+'pct', '2Y收益率见顶 → 领先末次加息中位1.3个月', '尚未出现', false)}
+      ${row('全球净计数峰值（Q4）', '净计数(6M) = '+c.net6, '净计数见顶 → 领先末次加息中位0.8个月', '尚未出现', false)}
+      </table>
+      <p style="font-size:13.5px;line-height:1.9"><b>第二步：读结论。</b>Q3/Q4 信号当前均未触发，且泰勒规则缺口 ${c.taylor_gap}pct（政策利率仍低于规则隐含值）指向仍有加息空间——<b>历史剧本下，本轮加息大概率仍在早中段</b>。当"净计数动量峰值"一行亮起时，按矩阵切换到"加息放缓交易"（做多2Y久期）；当"2Y收益率顶点"亮起时，末次加息通常在约1.3个月内落地。</p>
+      <p style="font-size:12.5px;color:var(--ink2);margin-bottom:0">每次数据刷新后本卡自动更新。触发后，点击矩阵中对应行的金色格子，可回看该信号在每一轮历史周期中的具体表现。</p>`;
+  })();
+  $('cycTable').innerHTML = '<tr><th>周期</th><th>类型</th><th>首次行动</th><th>末次行动</th><th>备注</th></tr>' +
+    [...D.cycles.hike, ...D.cycles.cut].map(cc=>
+      `<tr><td class="hl">${cc.id}</td><td><span class="pill ${cc.id.startsWith('H')?'hike':'cut'}">${cc.id.startsWith('H')?'加息':'降息'}</span></td>
+       <td>${cc.start}</td><td>${cc.end||'进行中'}</td><td>${cc.note}</td></tr>`).join('');
+
+  /* 术语总表 */
+  $('glossaryIndex').innerHTML = Object.keys(GLOSSARY).map(k=>`<span class="tchip" data-k="${k}">${GLOSSARY[k].t}</span>`).join('');
+
+  charts.forEach(c=>c.resize());
+}
+renderAll();
+window.addEventListener('resize', ()=>charts.forEach(c=>c.resize()));
+
+/* ── 刷新数据：三级策略（自托管服务端 → GitHub数据仓库 → 明确报错） ── */
+const DATA_URL = 'https://chaoluo1991.github.io/liquidity-monitor/data/dashboard.js';
+function toast(msg){
+  const t = document.createElement('div');
+  t.style.cssText = 'position:fixed;bottom:26px;left:50%;transform:translateX(-50%);background:var(--panel);color:var(--ink);border:1px solid var(--accent);border-radius:10px;padding:10px 22px;z-index:999;box-shadow:0 8px 30px rgba(0,0,0,.25);font-size:13.5px;max-width:86vw;text-align:center';
+  t.textContent = msg; document.body.appendChild(t);
+  setTimeout(()=>t.remove(), 4500);
+}
+$('btnRefresh').onclick = async ()=>{
+  const b = $('btnRefresh'); if(b.disabled) return; b.disabled = true;
+  $('updStatus').textContent = '正在刷新…';
+  /* 1) 自托管服务端（Docker）：触发全管线重跑后自动重载 */
+  if (location.protocol.startsWith('http')) {
+    try {
+      const r = await fetch('api/status', {cache:'no-store'});
+      if (r.ok) {
+        const s = await r.json();
+        if (s && s.online) {
+          await fetch('api/refresh', {method:'POST'});
+          $('updStatus').textContent = '服务端采集计算中（约5-10分钟）…';
+          toast('服务端已开始重新采集全部41个序列，完成后页面将自动刷新');
+          const t0 = Date.now();
+          const timer = setInterval(async ()=>{
+            try {
+              const st = await (await fetch('api/status', {cache:'no-store'})).json();
+              if (st.last && st.last !== s.last) { clearInterval(timer); location.reload(); }
+              else if (Date.now() - t0 > 15*60*1000) { clearInterval(timer); $('updStatus').textContent=''; toast('服务端仍在处理，请稍后手动刷新页面'); b.disabled = false; }
+            } catch(e){}
+          }, 30000);
+          return;
+        }
+      }
+    } catch(e){}
+  }
+  /* 2) 静态托管/离线打开：从 GitHub 数据仓库拉取最新数据（script注入，不受跨域限制） */
+  const oldDate = D.current.date;
+  const s = document.createElement('script');
+  s.src = (window.__DATA_URL || DATA_URL) + '?t=' + Date.now();
+  s.onload = ()=>{
+    const nd = (window.DASH && window.DASH.current && window.DASH.current.date) || '';
+    if (nd && nd >= oldDate) {
+      D = window.DASH; renderAll();
+      $('updStatus').textContent = '数据截至 ' + nd;
+      toast(nd > oldDate ? '✅ 数据已更新至 ' + nd : '✅ 已是最新数据（' + nd + '）');
+    } else {
+      $('updStatus').textContent = '';
+      toast('当前页面数据（' + oldDate + '）已不旧于仓库数据（' + (nd||'未知') + '），无需更新');
+    }
+    b.disabled = false;
+  };
+  s.onerror = ()=>{ $('updStatus').textContent=''; toast('❌ 刷新失败：无法连接数据仓库，请检查网络后重试'); b.disabled = false; };
+  document.body.appendChild(s);
+};
+</script>
+</body>
+</html>
