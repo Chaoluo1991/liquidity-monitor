@@ -1,0 +1,37 @@
+name: 每日数据刷新
+on:
+  schedule:
+    - cron: '30 22 * * *'    # 北京时间每天 06:30
+    - cron: '45 7 * * 1-5'   # 北京时间工作日 15:45（A股收盘后）
+  workflow_dispatch:          # 允许手动触发
+permissions:
+  contents: write
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pandas numpy openpyxl
+      - name: 重组模板与脚本
+        run: |
+          mkdir -p rawdata data assets
+          cat assets/tpl/part* | base64 -d | gunzip > assets/index.html
+          cat assets/scripts/part* | base64 -d | tar -xz -C scripts/
+          [ -f assets/echarts.min.js ] || curl -sL -o assets/echarts.min.js https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js
+      - name: 采集 + 计算 + 构建
+        run: |
+          python3 scripts/refresh_daily.py
+          python3 scripts/compute.py
+          python3 scripts/make_xlsx.py
+          python3 scripts/build_entry.py
+          python3 scripts/build_offline.py
+      - name: 提交更新
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || git commit -m "数据刷新 $(date -u +'%Y-%m-%d %H:%M UTC')"
+          git push
